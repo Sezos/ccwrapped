@@ -38,8 +38,13 @@ function fake(over: Partial<AppDeps> = {}): Fake {
   } as Fake;
 }
 
+const tty = (d: Fake): Fake => {
+  d.stdout.isTTY = true;
+  return d;
+};
+
 test('prints summary, link and QR', async () => {
-  const d = fake();
+  const d = tty(fake());
   expect(await run([], d)).toBe(0);
   const out = d.stdout.buf;
   expect(out).toContain('ccwrapped · 2026');
@@ -48,8 +53,16 @@ test('prints summary, link and QR', async () => {
   expect(d.stderr.buf).toBe('');
 });
 
-test('--no-qr prints no half-blocks; --open opens once', async () => {
+test('prints no QR when stdout is not a terminal (piped), but still the link', async () => {
   const d = fake();
+  expect(await run([], d)).toBe(0);
+  expect(d.stdout.buf).toMatch(/^https:\/\/ccwrapped\.badral\.dev\/#/m);
+  expect(d.stdout.buf).not.toContain('▀');
+  expect(d.stdout.buf).not.toContain('\x1b[');
+});
+
+test('--no-qr prints no half-blocks; --open opens once', async () => {
+  const d = tty(fake());
   expect(await run(['--no-qr', '--open'], d)).toBe(0);
   expect(d.stdout.buf).not.toContain('▀');
   expect(d.opened).toHaveLength(1);
@@ -103,17 +116,21 @@ test('year with no data', async () => {
 
 test('dropped items and over-budget get dim notes, QR still printed', async () => {
   const stats = typical();
-  const d = fake({
-    buildLink: () => ({
-      url: 'https://ccwrapped.badral.dev/#x',
-      stats,
-      dropped: ['weeks', 'tools>3'],
-      overBudget: true,
+  const d = tty(
+    fake({
+      buildLink: () => ({
+        url: 'https://ccwrapped.badral.dev/#x',
+        stats,
+        dropped: ['weeks', 'tools>3', 'projects>3', 'projectNames12', 'names12'],
+        overBudget: true,
+      }),
+      selfCheck: () => true,
     }),
-    selfCheck: () => true,
-  });
+  );
   expect(await run([], d)).toBe(0);
-  expect(d.stdout.buf).toContain('Trimmed to fit the link: weeks, tools>3');
+  expect(d.stdout.buf).toContain(
+    'Trimmed to fit the link: weekly strip, tools beyond 3, projects beyond 3, long project names shortened, long names shortened',
+  );
   expect(d.stdout.buf).toContain(
     'Heads up: this link is long, so the QR code may be hard to scan. Use the link or --open instead.',
   );
@@ -130,6 +147,19 @@ test('self-check failure prints the report message and exits 1 without a link', 
   );
   expect(d.stdout.buf).not.toContain('https://');
   expect(d.stdout.buf).not.toContain('▀');
+});
+
+test('a throw while packing prints the report message, not a stack trace', async () => {
+  const d = fake({
+    buildLink: () => {
+      throw new Error('pack: date 2027-01-01 is outside year 2026');
+    },
+  });
+  expect(await run([], d)).toBe(1);
+  expect(d.stderr.buf).toBe(
+    'Something went wrong building your link. Please report this at https://github.com/Sezos/ccwrapped/issues\n',
+  );
+  expect(d.stdout.buf).not.toContain('https://');
 });
 
 test('real link passes the self-check and fits the budget', async () => {

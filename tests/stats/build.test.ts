@@ -102,6 +102,24 @@ describe('buildStats', () => {
     expect(s?.weeks.slice(0, 6)).toEqual([1, 1, 2, 2, 3, 3]);
   });
 
+  it('leaves out blank tool names and merges provider model ids', () => {
+    const t = transcript({
+      days: new Map([['2026-05-05', tday(1)]]),
+      models: new Map([
+        ['claude-opus-5-5', 3],
+        ['us.anthropic.claude-opus-5-5-v1:0', 1],
+      ]),
+      tools: new Map([
+        ['', 50],
+        ['  ', 40],
+        ['Bash', 1],
+      ]),
+    });
+    const s = buildStats(t, new Map(), opts);
+    expect(s?.tools).toEqual([{ name: 'Bash', count: 1 }]);
+    expect(s?.models).toEqual([{ name: 'Opus 5.5', share: 100 }]);
+  });
+
   it('shares models, merges tools, caps projects', () => {
     const t = transcript({
       days: new Map([['2026-05-05', tday(1)]]),

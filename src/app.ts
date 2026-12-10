@@ -47,7 +47,7 @@ options
   --hide-projects   leave project names out of the link
   --open            open the link in your browser
   --json            print your stats as JSON and exit (no link)
-  --no-qr           don't print the QR code
+  --no-qr           don't print the QR code (it only prints in a terminal)
   -h, --help        show this help
   -v, --version     show the version
 
@@ -57,6 +57,14 @@ fragment, which browsers never send anywhere. Unofficial. Not affiliated with An
 
 const REPORT =
   'Something went wrong building your link. Please report this at https://github.com/Sezos/ccwrapped/issues';
+/** Plain words for what fitToBudget trimmed (its ids are internal). */
+const DROPPED_WORDS: Record<string, string> = {
+  weeks: 'weekly strip',
+  'tools>3': 'tools beyond 3',
+  'projects>3': 'projects beyond 3',
+  projectNames12: 'long project names shortened',
+  names12: 'long names shortened',
+};
 const OVER_BUDGET = 'Heads up: this link is long, so the QR code may be hard to scan. Use the link or --open instead.';
 
 /** Decodes the fragment the way the site will and checks it comes back as the same stats. */
@@ -132,17 +140,26 @@ export async function run(argv: string[], d: AppDeps): Promise<number> {
     return 0;
   }
 
-  const link = (d.buildLink ?? buildLink)(stats);
+  let link: LinkResult;
+  try {
+    link = (d.buildLink ?? buildLink)(stats);
+  } catch {
+    d.stderr.write(`${REPORT}\n`);
+    return 1;
+  }
   if (!(d.selfCheck ?? verifyLink)(link.url, link.stats)) {
     d.stderr.write(`${REPORT}\n`);
     return 1;
   }
 
   const out = [...summaryLines(stats), ''];
-  if (link.dropped.length > 0) out.push(dim(`Trimmed to fit the link: ${link.dropped.join(', ')}`));
+  if (link.dropped.length > 0) {
+    out.push(dim(`Trimmed to fit the link: ${link.dropped.map((id) => DROPPED_WORDS[id] ?? id).join(', ')}`));
+  }
   if (link.overBudget) out.push(dim(OVER_BUDGET));
   out.push(link.url);
-  if (opts.qr) out.push('', renderQr(link.url));
+  // Half-block QR codes are for a person at a terminal; piped output (agents, files) gets just the link.
+  if (opts.qr && d.stdout.isTTY) out.push('', renderQr(link.url));
   d.stdout.write(`${out.join('\n')}\n`);
 
   if (opts.open) {

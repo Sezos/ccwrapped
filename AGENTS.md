@@ -30,11 +30,12 @@ npx ccwrapped
 
 - It takes a few seconds, longer with a very large history.
 - It prints a short summary, a link and a QR code. It sends nothing over the network.
+- The QR code only prints in a real terminal. When you run it through a tool whose output is captured, you get the summary and the link without the QR.
 - If the user's history lives somewhere else, set `CLAUDE_CONFIG_DIR` to that folder first.
 
 ## 3. Get it onto their phone
 
-Tell the user to **scan the QR code with their phone's camera**, or open the printed link on their phone. The story plays full screen and they tap to skip. At the end, **Save video** hands an MP4 to the share sheet, so they can pick Save Video or Instagram. On a desktop browser the same button downloads the file.
+Tell the user to **scan the QR code with their phone's camera**, or open the printed link on their phone. If you ran the command yourself and no QR code printed, show them the link, or suggest they run `npx ccwrapped` in their own terminal to get the QR code. The story plays full screen and they tap to skip. At the end, **Save video** hands an MP4 to the share sheet, so they can pick Save Video or Instagram. On a desktop browser the same button downloads the file.
 
 If the QR code won't scan (a small terminal window can break it), copy the plain link into a message to themselves, or run `npx ccwrapped --open` to open it in a browser on this computer.
 
@@ -49,7 +50,7 @@ Ask the user before using these, since both change what's in the link or the vid
 
 Other options: `--open` opens the link in the browser, `--no-qr` skips the QR code, and `--json` prints the stats it would put in the link, for debugging.
 
-The site also has a "Hide project names" toggle above Save video, on by default.
+The site also has a "Hide project names" toggle in the row of controls at the top of the story, next to the theme button. It's on by default.
 
 ## Common messages
 
