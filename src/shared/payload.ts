@@ -54,6 +54,10 @@ export function fromBase64Url(s: string): Uint8Array {
   return out;
 }
 
+function daysInYear(y: number): number {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+}
+
 /**
  * Positional layout:
  * [version, year, since, detailFrom, tokensFrom, messages, sessions, prompts, activeDays,
@@ -61,7 +65,14 @@ export function fromBase64Url(s: string): Uint8Array {
  *  projects, tokens]. Dates are zero-based day-of-year relative to year.
  */
 export function pack(s: WrappedStats): unknown[] {
-  const doy = (k: string | null) => (k === null ? null : dayOfYear(k));
+  const doy = (k: string | null) => {
+    if (k === null) return null;
+    const d = dayOfYear(k);
+    if (!k.startsWith(`${s.year}-`) || d < 0 || d >= daysInYear(s.year)) {
+      throw new Error(`pack: date ${k} is outside year ${s.year}`);
+    }
+    return d;
+  };
   return [
     PAYLOAD_VERSION,
     s.year,
@@ -104,6 +115,13 @@ function str(v: unknown, what: string): string {
   return v as string;
 }
 
+function name(v: unknown, what: string): string {
+  const s = str(v, what);
+  const n = Array.from(s).length;
+  if (n < 1 || n > 64) bad(what);
+  return s;
+}
+
 function list(v: unknown, what: string, max: number): unknown[] {
   if (!Array.isArray(v) || v.length > max) bad(what);
   return v as unknown[];
@@ -127,8 +145,9 @@ function unpackUnchecked(a: unknown): WrappedStats {
   if (!Array.isArray(a)) return bad('not an array');
   if (a.length !== 18) bad('wrong length');
   if (a[0] !== PAYLOAD_VERSION) bad('unsupported version');
-  const year = int(a[1], 'year', 9999);
-  const date = (v: unknown, what: string) => keyFromDayOfYear(year, int(v, what, 366));
+  const year = int(a[1], 'year', 2100);
+  if (year < 2000) bad('year');
+  const date = (v: unknown, what: string) => keyFromDayOfYear(year, int(v, what, daysInYear(year) - 1));
   const optDate = (v: unknown, what: string) => (v === null ? null : date(v, what));
 
   const weeksRaw = str(a[12], 'weeks');
@@ -137,19 +156,19 @@ function unpackUnchecked(a: unknown): WrappedStats {
 
   const hoursRaw = list(a[13], 'hours', 24);
   if (hoursRaw.length !== 24) bad('hours');
-  const hours = hoursRaw.map((h) => num(h, 'hours'));
+  const hours = hoursRaw.map((h) => int(h, 'hours'));
 
   const models = list(a[14], 'models', 4).map((m) => {
-    const [name, share] = pair(m, 'model');
-    return { name: str(name, 'model name'), share: num(share, 'model share') };
+    const [nm, share] = pair(m, 'model');
+    return { name: name(nm, 'model name'), share: int(share, 'model share', 100) };
   });
   const tools = list(a[15], 'tools', 5).map((t) => {
-    const [name, count] = pair(t, 'tool');
-    return { name: str(name, 'tool name'), count: num(count, 'tool count') };
+    const [nm, count] = pair(t, 'tool');
+    return { name: name(nm, 'tool name'), count: int(count, 'tool count') };
   });
   const projects = list(a[16], 'projects', 5).map((p) => {
-    const [name, prompts] = pair(p, 'project');
-    return { name: str(name, 'project name'), prompts: num(prompts, 'project prompts') };
+    const [nm, prompts] = pair(p, 'project');
+    return { name: name(nm, 'project name'), prompts: int(prompts, 'project prompts') };
   });
 
   return {
@@ -157,22 +176,22 @@ function unpackUnchecked(a: unknown): WrappedStats {
     since: date(a[2], 'since'),
     detailFrom: optDate(a[3], 'detailFrom'),
     tokensFrom: optDate(a[4], 'tokensFrom'),
-    messages: num(a[5], 'messages'),
-    sessions: num(a[6], 'sessions'),
-    prompts: num(a[7], 'prompts'),
-    activeDays: num(a[8], 'activeDays'),
-    longestStreak: num(a[9], 'longestStreak'),
-    busiestDay: { date: date(a[10], 'busiest date'), messages: num(a[11], 'busiest messages') },
+    messages: int(a[5], 'messages'),
+    sessions: int(a[6], 'sessions'),
+    prompts: int(a[7], 'prompts'),
+    activeDays: int(a[8], 'activeDays'),
+    longestStreak: int(a[9], 'longestStreak'),
+    busiestDay: { date: date(a[10], 'busiest date'), messages: int(a[11], 'busiest messages') },
     weeks,
     hours,
     models,
     tools,
     projects,
-    tokens: num(a[17], 'tokens'),
+    tokens: int(a[17], 'tokens'),
   };
 }
 
-export const DROP_ORDER: readonly string[] = ['weeks', 'tools>3', 'projects>3', 'projectNames12'];
+export const DROP_ORDER: readonly string[] = ['weeks', 'tools>3', 'projects>3', 'projectNames12', 'names12'];
 
 const truncate = (name: string, n: number) => {
   const cps = Array.from(name);
@@ -183,7 +202,7 @@ const truncate = (name: string, n: number) => {
 export function fitToBudget(
   s: WrappedStats,
   toUrl: (s: WrappedStats) => string,
-): { url: string; stats: WrappedStats; dropped: string[] } {
+): { url: string; stats: WrappedStats; dropped: string[]; overBudget: boolean } {
   let stats = s;
   let url = toUrl(stats);
   const dropped: string[] = [];
@@ -195,6 +214,14 @@ export function fitToBudget(
       x.projects.some((p) => Array.from(p.name).length > 12)
         ? { ...x, projects: x.projects.map((p) => ({ ...p, name: truncate(p.name, 12) })) }
         : null,
+    names12: (x) =>
+      [...x.models, ...x.tools].some((e) => Array.from(e.name).length > 12)
+        ? {
+            ...x,
+            models: x.models.map((m) => ({ ...m, name: truncate(m.name, 12) })),
+            tools: x.tools.map((c) => ({ ...c, name: truncate(c.name, 12) })),
+          }
+        : null,
   };
   for (const step of DROP_ORDER) {
     if (url.length <= URL_BUDGET) break;
@@ -204,5 +231,5 @@ export function fitToBudget(
     url = toUrl(stats);
     dropped.push(step);
   }
-  return { url, stats, dropped };
+  return { url, stats, dropped, overBudget: url.length > URL_BUDGET };
 }

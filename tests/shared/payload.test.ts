@@ -38,36 +38,97 @@ describe('pack/unpack', () => {
     expect(() => unpack([])).toThrow(PayloadError);
   });
 
-  test('rejects bad types and lengths with PayloadError only', () => {
+  test('rejects every bad slot value', () => {
     const base = pack(typical());
-    const bad = (i: number, v: unknown) => {
+    const withSlot = (i: number, v: unknown) => {
       const p = [...base];
       p[i] = v;
       return p;
     };
-    for (let i = 1; i < base.length; i++) {
-      for (const v of [undefined, null, 'x', {}, [], [[]], Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5, 1e9, true]) {
-        try {
-          unpack(bad(i, v));
-        } catch (e) {
-          expect(e).toBeInstanceOf(PayloadError);
-        }
+    const badNums = [undefined, 'x', {}, [], Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5, 1e308, true];
+    // year
+    for (const v of [...badNums, 50, 1999, 2101]) expect(() => unpack(withSlot(1, v))).toThrow(PayloadError);
+    // dates: since, busiest (non-null), detailFrom, tokensFrom (nullable)
+    for (const i of [2, 3, 4, 10]) {
+      for (const v of [...badNums, 365, 366]) {
+        if (v === undefined && i !== 10) continue;
+        expect(() => unpack(withSlot(i, v))).toThrow(PayloadError);
       }
     }
-    // specific must-throw cases
-    expect(() => unpack([...base.slice(0, 5), 'many', ...base.slice(6)])).toThrow(PayloadError);
-    const hoursIdx = base.findIndex((v) => Array.isArray(v) && v.length === 24);
-    expect(() => unpack(bad(hoursIdx, [1, 2, 3]))).toThrow(PayloadError);
-    expect(() => unpack(bad(hoursIdx, Array(24).fill('a')))).toThrow(PayloadError);
-    expect(() => unpack(bad(hoursIdx, Array(24).fill(Number.NaN)))).toThrow(PayloadError);
-    const weeksIdx = base.findIndex((v) => typeof v === 'string' && v.length === 53);
-    expect(() => unpack(bad(weeksIdx, '0123'))).toThrow(PayloadError);
-    expect(() => unpack(bad(weeksIdx, '9'.repeat(53)))).toThrow(PayloadError);
-    const modelsIdx = hoursIdx + 1;
-    expect(() => unpack(bad(modelsIdx, Array(5).fill(['m', 0.1])))).toThrow(PayloadError);
-    expect(() => unpack(bad(modelsIdx + 1, Array(6).fill(['t', 1])))).toThrow(PayloadError);
-    expect(() => unpack(bad(modelsIdx + 1, [['t']]))).toThrow(PayloadError);
-    expect(() => unpack(bad(modelsIdx + 2, [[1, 1]]))).toThrow(PayloadError);
+    expect(() => unpack(withSlot(2, null))).toThrow(PayloadError);
+    expect(() => unpack(withSlot(10, null))).toThrow(PayloadError);
+    // counts
+    for (const i of [5, 6, 7, 8, 9, 11, 17]) {
+      for (const v of [...badNums, null, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(() => unpack(withSlot(i, v))).toThrow(PayloadError);
+      }
+    }
+    // hours
+    const hours = (v: unknown) =>
+      withSlot(
+        13,
+        Array.from({ length: 24 }, (_, i) => (i === 5 ? v : 1)),
+      );
+    for (const v of [...badNums, null]) expect(() => unpack(hours(v))).toThrow(PayloadError);
+    expect(() => unpack(withSlot(13, [1, 2, 3]))).toThrow(PayloadError);
+    expect(() => unpack(withSlot(13, Array(25).fill(1)))).toThrow(PayloadError);
+    // weeks
+    for (const v of ['0123', '9'.repeat(53), '0'.repeat(54), 5, null]) {
+      expect(() => unpack(withSlot(12, v))).toThrow(PayloadError);
+    }
+    // models
+    for (const share of [101, -1, 0.5, Number.NaN, '5', null]) {
+      expect(() => unpack(withSlot(14, [['m', share]]))).toThrow(PayloadError);
+    }
+    expect(() => unpack(withSlot(14, Array(5).fill(['m', 10])))).toThrow(PayloadError);
+    // tools and projects
+    for (const i of [15, 16]) {
+      expect(() => unpack(withSlot(i, Array(6).fill(['t', 1])))).toThrow(PayloadError);
+      expect(() => unpack(withSlot(i, [['t']]))).toThrow(PayloadError);
+      expect(() => unpack(withSlot(i, [[1, 1]]))).toThrow(PayloadError);
+      for (const v of [-1, 1.5, 1e308, Number.NaN, '1']) {
+        expect(() => unpack(withSlot(i, [['t', v]]))).toThrow(PayloadError);
+      }
+    }
+    // names: empty and over 64 code points, for all three lists
+    for (const [i, v] of [
+      [14, 10],
+      [15, 1],
+      [16, 1],
+    ] as const) {
+      expect(() => unpack(withSlot(i, [['', v]]))).toThrow(PayloadError);
+      expect(() => unpack(withSlot(i, [['a'.repeat(65), v]]))).toThrow(PayloadError);
+      expect(() => unpack(withSlot(i, [['🚀'.repeat(65), v]]))).toThrow(PayloadError);
+      expect(() => unpack(withSlot(i, [['🚀'.repeat(64), v]]))).not.toThrow();
+    }
+  });
+
+  test('doy 365 is valid only in a leap year', () => {
+    const leap = {
+      ...typical(),
+      year: 2028,
+      detailFrom: '2028-02-10',
+      tokensFrom: null,
+      since: '2028-12-31',
+      busiestDay: { date: '2028-12-31', messages: 1 },
+    };
+    expect(unpack(pack(leap))).toEqual(leap);
+    const p = pack(typical());
+    p[2] = 365;
+    expect(() => unpack(p)).toThrow(PayloadError);
+  });
+
+  test('pack throws a plain Error for dates outside the year', () => {
+    for (const patch of [
+      { since: '2025-12-31' },
+      { detailFrom: '2027-01-01' },
+      { tokensFrom: '2025-06-01' },
+      { busiestDay: { date: '2027-03-03', messages: 1 } },
+    ]) {
+      const call = () => pack({ ...typical(), ...patch });
+      expect(call).toThrow(Error);
+      expect(call).not.toThrow(PayloadError);
+    }
   });
 
   test('hostile input never throws a non-PayloadError', () => {
@@ -124,17 +185,18 @@ describe('fitToBudget', () => {
   });
 
   test('exports the drop order', () => {
-    expect(DROP_ORDER).toEqual(['weeks', 'tools>3', 'projects>3', 'projectNames12']);
+    expect(DROP_ORDER).toEqual(['weeks', 'tools>3', 'projects>3', 'projectNames12', 'names12']);
   });
 
   test('drops in order and reports each', () => {
     const s = heavy();
     // budget just reachable after every drop
     const r = fitToBudget(s, (x) => {
-      const names = x.projects.reduce((a, p) => a + Array.from(p.name).length, 0);
-      return 'x'.repeat(x.weeks.length * 10 + x.tools.length * 50 + x.projects.length * 50 + names * 2);
+      const cp = (n: string) => Array.from(n).length;
+      const names = [...x.projects, ...x.tools, ...x.models].reduce((acc, e) => acc + cp(e.name), 0);
+      return 'x'.repeat(x.weeks.length * 10 + x.tools.length * 20 + x.projects.length * 20 + names * 2);
     });
-    expect(r.dropped).toEqual(['weeks', 'tools>3', 'projects>3', 'projectNames12']);
+    expect(r.dropped).toEqual(['weeks', 'tools>3', 'projects>3', 'projectNames12', 'names12']);
     expect(r.stats.weeks).toEqual([]);
     expect(r.stats.tools).toHaveLength(3);
     expect(r.stats.projects).toHaveLength(3);
@@ -153,6 +215,26 @@ describe('fitToBudget', () => {
     const r = fitToBudget(s, (x) => 'x'.repeat(Array.from(x.projects[0].name).length > 12 ? 1000 : 10));
     expect(r.stats.projects[0].name).toBe('🚀'.repeat(12));
     expect(r.dropped).toEqual(['projectNames12']);
+  });
+
+  test('truncates model and tool names last and ends within budget', () => {
+    const s = {
+      ...typical(),
+      tools: [{ name: 'T'.repeat(60), count: 1 }],
+      models: [{ name: 'm'.repeat(60), share: 100 }],
+    };
+    const r = fitToBudget(s, (x) => 'x'.repeat(x.tools[0].name.length + x.models[0].name.length > 24 ? 1000 : 10));
+    expect(r.dropped.at(-1)).toBe('names12');
+    expect(r.stats.tools[0].name).toHaveLength(12);
+    expect(r.stats.models[0].name).toHaveLength(12);
+    expect(r.overBudget).toBe(false);
+  });
+
+  test('flags overBudget when nothing more can be dropped', () => {
+    const r = fitToBudget(heavy(), () => 'x'.repeat(1000));
+    expect(r.dropped).toEqual([...DROP_ORDER]);
+    expect(r.overBudget).toBe(true);
+    expect(fitToBudget(typical(), () => 'short').overBudget).toBe(false);
   });
 
   test('uses URL_BUDGET', () => {

@@ -15,8 +15,8 @@ export function typical(): WrappedStats {
     weeks: Array.from({ length: 53 }, (_, i) => i % 4),
     hours: Array.from({ length: 24 }, (_, i) => i * 3),
     models: [
-      { name: 'opus', share: 0.62 },
-      { name: 'sonnet', share: 0.38 },
+      { name: 'opus', share: 62 },
+      { name: 'sonnet', share: 38 },
     ],
     tools: [
       { name: 'Bash', count: 900 },
@@ -40,10 +40,10 @@ export function heavy(): WrappedStats {
     prompts: 987_654_321,
     tokens: 987_654_321,
     models: [
-      { name: 'claude-opus-4-5-long-name', share: 0.333333333 },
-      { name: 'claude-sonnet-4-5-long-name', share: 0.333333333 },
-      { name: 'claude-haiku-4-5-long-name', share: 0.222222222 },
-      { name: 'another-model-with-name', share: 0.111111111 },
+      { name: 'claude-opus-4-5-long-name', share: 33 },
+      { name: 'claude-sonnet-4-5-long-name', share: 33 },
+      { name: 'claude-haiku-4-5-long-name', share: 22 },
+      { name: 'another-model-with-name', share: 11 },
     ],
     tools: ['Bash', 'Edit', 'Read', 'Grep', 'WebFetch'].map((n, i) => ({
       name: `${n}${'x'.repeat(20)}`,

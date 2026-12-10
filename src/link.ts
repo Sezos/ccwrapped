@@ -8,6 +8,11 @@ function toUrl(s: WrappedStats): string {
 }
 
 /** Packs the stats into a URL fragment (raw deflate of the JSON, base64url), dropping detail to fit the budget. */
-export function buildLink(s: WrappedStats): { url: string; stats: WrappedStats; dropped: string[] } {
+export function buildLink(s: WrappedStats): {
+  url: string;
+  stats: WrappedStats;
+  dropped: string[];
+  overBudget: boolean;
+} {
   return fitToBudget(s, toUrl);
 }
