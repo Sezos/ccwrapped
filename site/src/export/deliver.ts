@@ -40,23 +40,44 @@ export function willShare(file: File, deps: DeliverDeps = browserDeliverDeps()):
   return shouldShare({ coarsePointer: deps.coarsePointer(), canShareFiles: deps.canShare({ files: [file] }) });
 }
 
+/** Share refusals in a row, for this page's lifetime. */
+export interface ShareState {
+  refusals: number;
+}
+
+const session: ShareState = { refusals: 0 };
+
 /**
  * - `'shared'`: the share sheet opened (closing it unshared counts too: that's the user's choice).
  * - `'retry'`: the browser refused the share (NotAllowedError, e.g. the tap's activation expired);
  *   another tap should work, so don't download behind the user's back.
- * - `'downloaded'`: downloaded instead (desktop, no file sharing, or any other share error).
+ * - `'downloaded'`: downloaded instead (desktop, no file sharing, any other share error, or a
+ *   second refusal in a row: some in-app browsers report canShare and then always refuse).
  */
-export async function deliver(file: File, deps: DeliverDeps = browserDeliverDeps()): Promise<DeliverOutcome> {
+export async function deliver(
+  file: File,
+  deps: DeliverDeps = browserDeliverDeps(),
+  state: ShareState = session,
+): Promise<DeliverOutcome> {
   if (willShare(file, deps)) {
     try {
-      await deps.share({ files: [file], title: 'My year with Claude Code' });
+      // Files only: a title (or text) can make iOS drop "Save Video" from the sheet.
+      await deps.share({ files: [file] });
+      state.refusals = 0;
       return 'shared';
     } catch (err) {
       const name = (err as { name?: unknown } | null)?.name;
-      if (name === 'AbortError') return 'shared';
-      if (name === 'NotAllowedError') return 'retry';
+      if (name === 'AbortError') {
+        state.refusals = 0;
+        return 'shared';
+      }
+      if (name === 'NotAllowedError' && state.refusals === 0) {
+        state.refusals = 1;
+        return 'retry';
+      }
     }
   }
+  state.refusals = 0;
   deps.download(file);
   return 'downloaded';
 }

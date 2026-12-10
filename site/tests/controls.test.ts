@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navTarget, nextTheme, readTheme, resolveIndex, saveTheme, THEME_KEY } from '../src/controls.js';
+import { guardedFrame, navTarget, nextTheme, readTheme, resolveIndex, saveTheme, THEME_KEY } from '../src/controls.js';
 
 describe('navTarget', () => {
   it('left third goes back, the rest goes next', () => {
@@ -57,5 +57,40 @@ describe('resolveIndex', () => {
   });
   it('falls back to the last slide if nothing after survives', () => {
     expect(resolveIndex(['intro', 'projects'], 1, ['intro'])).toBe(0);
+  });
+});
+
+describe('guardedFrame', () => {
+  it('schedules the next frame before stepping, and keeps going after a throw', () => {
+    const order: string[] = [];
+    const errors: unknown[] = [];
+    let calls = 0;
+    const frame = guardedFrame(
+      () => order.push('raf'),
+      (now) => {
+        order.push(`step ${now}`);
+        calls++;
+        if (calls === 1) throw new Error('bad frame');
+      },
+      (err) => errors.push(err),
+    );
+    frame(1);
+    frame(2);
+    frame(3);
+    expect(order).toEqual(['raf', 'step 1', 'raf', 'step 2', 'raf', 'step 3']);
+    expect(errors).toHaveLength(1);
+  });
+
+  it('reports only the first error, so a throw every frame does not flood the console', () => {
+    const errors: unknown[] = [];
+    const frame = guardedFrame(
+      () => {},
+      () => {
+        throw new Error('again');
+      },
+      (err) => errors.push(err),
+    );
+    for (let i = 0; i < 5; i++) frame(i);
+    expect(errors).toHaveLength(1);
   });
 });

@@ -47,3 +47,25 @@ export function resolveIndex(oldIds: SlideId[], oldIndex: number, newIds: SlideI
   }
   return newIds.length - 1;
 }
+
+/**
+ * A requestAnimationFrame callback that can't kill its own loop: it schedules the next frame
+ * first, then runs `step`, and reports only the first error so a throw every frame stays quiet.
+ */
+export function guardedFrame(
+  schedule: (cb: (now: number) => void) => unknown,
+  step: (now: number) => void,
+  onError: (err: unknown) => void,
+): (now: number) => void {
+  let reported = false;
+  const frame = (now: number): void => {
+    schedule(frame);
+    try {
+      step(now);
+    } catch (err) {
+      if (!reported) onError(err);
+      reported = true;
+    }
+  };
+  return frame;
+}

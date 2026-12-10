@@ -56,6 +56,26 @@ describe('pack/unpack', () => {
     expect(pack(typical())[0]).toBe(PAYLOAD_VERSION);
   });
 
+  test('marks a newer version as "newer" and everything else as "broken"', () => {
+    const p = pack(typical());
+    const kind = (a: unknown) => {
+      try {
+        unpack(a);
+      } catch (e) {
+        return (e as PayloadError).kind;
+      }
+      return 'ok';
+    };
+    expect(kind([2, ...p.slice(1)])).toBe('newer');
+    expect(kind([3])).toBe('newer');
+    expect(kind([0, ...p.slice(1)])).toBe('broken');
+    expect(kind([1.5, ...p.slice(1)])).toBe('broken');
+    expect(kind([Number.MAX_SAFE_INTEGER + 2])).toBe('broken');
+    expect(kind(p.slice(0, 5))).toBe('broken');
+    expect(kind({})).toBe('broken');
+    expect(new PayloadError('x').kind).toBe('broken');
+  });
+
   test('rejects wrong version, non-arrays and short arrays', () => {
     const p = pack(typical());
     expect(() => unpack([2, ...p.slice(1)])).toThrow(PayloadError);

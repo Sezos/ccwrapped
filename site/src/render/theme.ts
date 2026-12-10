@@ -55,9 +55,36 @@ const SUBSETS: { name: string; range: string }[] = [
 ];
 const WEIGHTS = ['600', '900'];
 
-let loading: Promise<void> | undefined;
+/** How long the player waits for the slide font before drawing with the fallback. */
+export const FONT_TIMEOUT_MS = 3_000;
 
-/** Loads every face of the slide font into `document.fonts`. Safe to call more than once. */
+export type FontOutcome = 'loaded' | 'timeout' | 'failed';
+
+/** Races a font load against `ms`. Settles exactly once; a load that finishes late doesn't change the answer. */
+export function raceFont(load: Promise<void>, ms: number): Promise<FontOutcome> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve('timeout'), ms);
+    load.then(
+      () => {
+        clearTimeout(timer);
+        resolve('loaded');
+      },
+      () => {
+        clearTimeout(timer);
+        resolve('failed');
+      },
+    );
+  });
+}
+
+let loading: Promise<void> | undefined;
+/** Set once the player gave up on the font: a late load must not swap fonts mid-session. */
+let givenUp = false;
+
+/**
+ * Loads every face of the slide font into `document.fonts`, all at once after the last one
+ * arrives, so the story never draws with half the faces. Safe to call more than once.
+ */
 export function loadFont(): Promise<void> {
   loading ??= (async () => {
     const base = `${import.meta.env.BASE_URL}fonts/`;
@@ -71,15 +98,23 @@ export function loadFont(): Promise<void> {
           }),
       ),
     );
-    await Promise.all(
-      faces.map(async (face) => {
-        await face.load();
-        document.fonts.add(face);
-      }),
-    );
+    await Promise.all(faces.map((face) => face.load()));
+    if (givenUp) return;
+    for (const face of faces) document.fonts.add(face);
   })().catch((err: unknown) => {
     loading = undefined;
     throw err;
   });
   return loading;
+}
+
+/**
+ * Waits up to `ms` for the slide font. On a timeout or failure the session keeps the fallback
+ * font for good: canvasMeasure caches text widths, so swapping fonts later would misplace text.
+ */
+export async function readyFont(ms = FONT_TIMEOUT_MS): Promise<FontOutcome> {
+  if (givenUp) return 'timeout';
+  const outcome = await raceFont(loadFont(), ms);
+  if (outcome !== 'loaded') givenUp = true;
+  return outcome;
 }

@@ -132,7 +132,7 @@ A small rule table maps stats to a two-part label: an adjective from the time pa
   - v1 field order: version, year, since, detailFrom, tokensFrom, messages, sessions, prompts, activeDays, longestStreak, busiest day, busiest-day messages, weeks strip, hours, models, tools, projects, tokens, weeks tracked. The site must keep decoding v1 links forever, because old `npx` caches keep producing them; a new layout takes a new version number.
   - If it's still over budget, drop optional fields in this fixed order: the activity strip, tools beyond 3, projects beyond 3, then project names truncated to 12 characters.
   - The CLI always prints the plain link too, and `--open` opens it, so a QR code that doesn't scan never blocks the user.
-- The site validates the payload. A missing, broken or newer version shows a friendly "run `npx ccwrapped` to get your link" page.
+- The site validates the payload. A missing or broken payload shows a friendly "run `npx ccwrapped` to get your link" page. A payload from a newer ccwrapped says so and asks the visitor to reload or try again later; a browser without `DecompressionStream('deflate-raw')` is told it's too old (iOS 16.4+ or a current browser).
 
 ### 7.2 Site
 

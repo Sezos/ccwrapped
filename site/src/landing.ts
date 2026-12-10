@@ -1,5 +1,26 @@
+import { PayloadError } from '@shared/payload.js';
+
 export const COMMAND = 'npx ccwrapped';
-export const BROKEN_MESSAGE = 'This link looks cut off. Run `npx ccwrapped` to get a fresh one.';
+
+/** Why the landing page shows instead of the story: no link, or a link that won't play. */
+export type LandingReason = 'none' | 'broken' | 'newer' | 'old-browser' | 'failed';
+
+/** The notice above the landing copy. Backtick-quoted spans render as code. */
+export const NOTICES: Record<Exclude<LandingReason, 'none'>, string> = {
+  broken: 'This link looks cut off. Run `npx ccwrapped` to get a fresh one.',
+  newer:
+    'This link was made by a newer version of ccwrapped than this page knows. Reload the page, or try again later.',
+  'old-browser':
+    'This browser is too old to play the story. Open the link on iOS 16.4 or newer, or in a current browser.',
+  failed: "Couldn't start the story. Reload the page to try again.",
+};
+
+export const BROKEN_MESSAGE = NOTICES.broken;
+
+/** Picks the notice for a decode failure. */
+export function reasonFor(err: unknown): Exclude<LandingReason, 'none' | 'failed'> {
+  return err instanceof PayloadError ? err.kind : 'broken';
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -8,14 +29,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   return e;
 }
 
-export function showLanding(root: HTMLElement, reason: 'none' | 'broken'): void {
+export function showLanding(root: HTMLElement, reason: LandingReason): void {
   root.replaceChildren();
   const main = el('main', undefined, 'landing');
 
-  if (reason === 'broken') {
+  if (reason !== 'none') {
     const note = el('p', undefined, 'notice');
     // Backtick-quoted spans become <code> nodes (DOM only, no innerHTML).
-    BROKEN_MESSAGE.split('`').forEach((part, i) => {
+    NOTICES[reason].split('`').forEach((part, i) => {
       note.append(i % 2 === 1 ? el('code', part) : document.createTextNode(part));
     });
     note.setAttribute('role', 'alert');

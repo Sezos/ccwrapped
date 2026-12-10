@@ -1,7 +1,7 @@
 // Story → file. Tries the best path this browser has (WebCodecs MP4, then a
 // real-time MediaRecorder clip, then a PNG of the outro) and falls through on failure.
 import type { WrappedStats } from '@shared/types.js';
-import { type ExportSession, runExport } from './chain.js';
+import { type ExportSession, runExport, type Visibility } from './chain.js';
 import { exportFileName, extForMime } from './pick.js';
 import { outroPng } from './png.js';
 import { recorderType, recordVideo } from './recorder.js';
@@ -9,6 +9,14 @@ import { createScene, type ExportOptions } from './scene.js';
 import { canEncodeAvc, encodeMp4 } from './webcodecs.js';
 
 export { deliver, willShare } from './deliver.js';
+
+const pageVisibility: Visibility = {
+  hidden: () => document.hidden,
+  onChange(cb) {
+    document.addEventListener('visibilitychange', cb);
+    return () => document.removeEventListener('visibilitychange', cb);
+  },
+};
 
 /** For this page's lifetime: once WebCodecs fails or stalls, retries go straight to the fallback. */
 const session: ExportSession = { webcodecsFailed: false };
@@ -21,6 +29,7 @@ export async function renderVideo(
   const blob = await runExport(
     {
       webcodecsAvc: session.webcodecsFailed ? false : await canEncodeAvc(),
+      visibility: pageVisibility,
       recorderType: recorderType(),
       webcodecs: (onProgress, signal) => encodeMp4(scene, onProgress, signal),
       recorder: (type, onProgress) => recordVideo(scene, type, onProgress),

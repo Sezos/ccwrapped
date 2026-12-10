@@ -12,8 +12,17 @@ export class StallError extends Error {
   }
 }
 
+/** The page's visibility (`document.hidden` and `visibilitychange`), injected so it tests in Node. */
+export interface Visibility {
+  hidden(): boolean;
+  /** Calls `cb` on every change; returns an unsubscribe. */
+  onChange(cb: () => void): () => void;
+}
+
 export interface ExportSteps<T> {
   webcodecsAvc: boolean;
+  /** When given, the stall watchdog sleeps while the page is hidden (browsers throttle hidden tabs). */
+  visibility?: Visibility;
   /** The MediaRecorder type to use, or undefined when the browser can't record the canvas. */
   recorderType: string | undefined;
   /** Must stop work (and release the encoder) when `signal` aborts. */
@@ -44,7 +53,7 @@ export async function runExport<T>(steps: ExportSteps<T>, session: ExportSession
   for (const path of ORDER.slice(ORDER.indexOf(first))) {
     if (path === 'webcodecs') {
       try {
-        return await watched(steps.webcodecs, hooks.onProgress, STALL_MS);
+        return await watched(steps.webcodecs, hooks.onProgress, STALL_MS, steps.visibility);
       } catch (err) {
         session.webcodecsFailed = true;
         hooks.log?.('ccwrapped: WebCodecs export failed, trying another way', err);
@@ -66,24 +75,32 @@ export async function runExport<T>(steps: ExportSteps<T>, session: ExportSession
  * Runs `work` with a stall watchdog: every progress report re-arms a `ms` timer, and
  * if it ever runs out the signal aborts and the promise rejects with a StallError,
  * even if `work` itself never settles.
+ *
+ * With `visibility`, the timer is off while the page is hidden and gets a fresh `ms` when
+ * the page shows again: switching apps mid-export throttles the encoder, which is not a stall
+ * (and a false stall would mark WebCodecs failed for the rest of the session).
  */
 export function watched<T>(
   work: (onProgress: (p: number) => void, signal: AbortSignal) => Promise<T>,
   onProgress: (p: number) => void,
   ms: number,
+  visibility?: Visibility,
 ): Promise<T> {
   const ctrl = new AbortController();
   return new Promise<T>((resolve, reject) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe: () => void = () => {};
     const finish = (): boolean => {
       if (settled) return false;
       settled = true;
       clearTimeout(timer);
+      unsubscribe();
       return true;
     };
     const arm = (): void => {
       clearTimeout(timer);
+      if (visibility?.hidden()) return;
       timer = setTimeout(() => {
         if (!finish()) return;
         const err = new StallError();
@@ -91,6 +108,7 @@ export function watched<T>(
         reject(err);
       }, ms);
     };
+    if (visibility) unsubscribe = visibility.onChange(arm);
     arm();
     let run: Promise<T>;
     try {

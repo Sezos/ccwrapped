@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildLink } from '../../src/link.js';
 import { PayloadError, toBase64Url } from '../../src/shared/payload.js';
 import type { WrappedStats } from '../../src/shared/types.js';
@@ -59,9 +59,34 @@ describe('decodeFragment', () => {
     expect(await decodeFragment(V1)).toEqual(stats);
   });
 
-  it('rejects a version-2 payload', async () => {
+  it('rejects a version-2 payload as made by a newer ccwrapped', async () => {
     const json = new TextEncoder().encode(JSON.stringify([2, 2026]));
-    await expect(decodeFragment(`#${toBase64Url(deflateRawSync(json))}`)).rejects.toBeInstanceOf(PayloadError);
+    const err = await decodeFragment(`#${toBase64Url(deflateRawSync(json))}`).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PayloadError);
+    expect((err as PayloadError).kind).toBe('newer');
+  });
+
+  it('calls a newer version "newer" even when the rest of the layout changed', async () => {
+    const json = new TextEncoder().encode(JSON.stringify([7, { anything: true }, 'x']));
+    const err = await decodeFragment(`#${toBase64Url(deflateRawSync(json))}`).catch((e: unknown) => e);
+    expect((err as PayloadError).kind).toBe('newer');
+  });
+
+  it('calls version 0, a negative or a fractional version broken, not newer', async () => {
+    for (const v of [0, -1, 1.5, '2', null]) {
+      const json = new TextEncoder().encode(JSON.stringify([v, 2026]));
+      const err = await decodeFragment(`#${toBase64Url(deflateRawSync(json))}`).catch((e: unknown) => e);
+      expect((err as PayloadError).kind).toBe('broken');
+    }
+  });
+
+  it('calls cut-off and garbage links broken', async () => {
+    const { url } = buildLink(stats);
+    const h = hashOf(url);
+    for (const bad of ['', '#abc', h.slice(0, Math.floor(h.length / 2))]) {
+      const err = await decodeFragment(bad).catch((e: unknown) => e);
+      expect((err as PayloadError).kind).toBe('broken');
+    }
   });
 
   it('rejects valid deflate that is not JSON', async () => {
@@ -74,5 +99,33 @@ describe('decodeFragment', () => {
     const h = `#${toBase64Url(deflateRawSync(big, { level: 9 }))}`;
     expect(h.length).toBeLessThan(5000);
     await expect(decodeFragment(h)).rejects.toBeInstanceOf(PayloadError);
+  });
+});
+
+describe('decodeFragment without deflate-raw support', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('says the browser is too old when DecompressionStream is missing', async () => {
+    vi.stubGlobal('DecompressionStream', undefined);
+    const { url } = buildLink(stats);
+    const err = await decodeFragment(hashOf(url)).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PayloadError);
+    expect((err as PayloadError).kind).toBe('old-browser');
+  });
+
+  it('says the browser is too old when deflate-raw is not a supported format', async () => {
+    vi.stubGlobal(
+      'DecompressionStream',
+      class {
+        constructor(format: string) {
+          if (format !== 'gzip') throw new TypeError(`unsupported format ${format}`);
+        }
+      },
+    );
+    const { url } = buildLink(stats);
+    const err = await decodeFragment(hashOf(url)).catch((e: unknown) => e);
+    expect((err as PayloadError).kind).toBe('old-browser');
   });
 });

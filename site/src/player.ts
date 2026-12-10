@@ -1,10 +1,11 @@
 import { planSlides, type SlideId } from '@shared/slides.js';
 import type { WrappedStats } from '@shared/types.js';
-import { navTarget, nextTheme, readTheme, resolveIndex, saveTheme } from './controls.js';
+import { guardedFrame, navTarget, nextTheme, readTheme, resolveIndex, saveTheme } from './controls.js';
 import { deliver, renderVideo, willShare } from './export/index.js';
+import { showLanding } from './landing.js';
 import { canvasMeasure, paint, type SlideCtx, W } from './render/ops.js';
 import { LAYOUTS } from './render/slides/index.js';
-import { loadFont, THEMES, type ThemeName } from './render/theme.js';
+import { readyFont, THEMES, type ThemeName } from './render/theme.js';
 import { SLIDE_SECONDS } from './render/timeline.js';
 
 const HOLD_MS = 250;
@@ -80,12 +81,14 @@ export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
     }
   }
 
+  let refused = false;
   async function hand(file: File, label: string): Promise<void> {
     try {
       const how = await deliver(file);
-      if (how === 'downloaded') ui.toast('Downloaded');
+      if (how === 'downloaded') ui.toast(refused ? "Sharing didn't work here, so it downloaded instead" : 'Downloaded');
       // The browser refused the share (activation expired); the file is still ready for another tap.
       else if (how === 'retry') ui.toast(`Tap ${label} again`);
+      refused = how === 'retry';
     } catch (err) {
       console.error('ccwrapped: delivery failed', err);
       ui.toast("Couldn't save the file. Try again.");
@@ -119,16 +122,18 @@ function storage(): Storage | undefined {
   }
 }
 
+/** Starts the story. If setting it up throws, the visitor gets a note instead of a blank page. */
 export function startPlayer(root: HTMLElement, stats: WrappedStats): void {
-  void run(root, stats);
+  run(root, stats).catch((err: unknown) => {
+    console.error('ccwrapped: the story failed to start', err);
+    showLanding(root, 'failed');
+  });
 }
 
 async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
-  try {
-    await loadFont();
-  } catch (err) {
-    console.warn('ccwrapped: font failed to load, using the fallback font', err);
-  }
+  // Never block on the font for long: past the timeout the story draws in the fallback font.
+  const font = await readyFont();
+  if (font !== 'loaded') console.warn(`ccwrapped: slide font ${font}, using the fallback font`);
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasProjects = stats.projects.length > 0;
@@ -367,10 +372,12 @@ async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
 
   // --- clock ---
   let last = performance.now();
-  function frame(now: number): void {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (!held && !spaced && !document.hidden) {
+  const frame = guardedFrame(
+    (cb) => requestAnimationFrame(cb),
+    (now) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (held || spaced || document.hidden) return;
       if (index < lastIndex()) {
         elapsed += dt;
         if (elapsed >= duration()) next();
@@ -379,9 +386,9 @@ async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
         elapsed = Math.min(duration(), elapsed + dt);
         draw();
       }
-    }
-    requestAnimationFrame(frame);
-  }
+    },
+    (err) => console.error('ccwrapped: a frame failed to draw', err),
+  );
 
   buildBar();
   resize();

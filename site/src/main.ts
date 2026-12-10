@@ -1,6 +1,6 @@
 import './style.css';
 import { decodeFragment } from './decode.js';
-import { showLanding } from './landing.js';
+import { reasonFor, showLanding } from './landing.js';
 import { startPlayer } from './player.js';
 
 async function start(): Promise<void> {
@@ -14,8 +14,8 @@ async function start(): Promise<void> {
   try {
     const stats = await decodeFragment(hash);
     startPlayer(root, stats);
-  } catch {
-    showLanding(root, 'broken');
+  } catch (err) {
+    showLanding(root, reasonFor(err));
   }
 }
 

@@ -7,10 +7,20 @@ export const PAYLOAD_VERSION = 1;
 export const SITE_ORIGIN = 'https://ccwrapped.badral.dev';
 export const URL_BUDGET = 400;
 
+/**
+ * Why a link didn't decode, so the site can say something useful:
+ * - `broken`: cut off, mangled or not ours (the default).
+ * - `newer`: made by a newer ccwrapped than this copy of the site knows (reload, or try later).
+ * - `old-browser`: this browser can't inflate the link (no `DecompressionStream('deflate-raw')`).
+ */
+export type PayloadErrorKind = 'broken' | 'newer' | 'old-browser';
+
 export class PayloadError extends Error {
-  constructor(message: string) {
+  readonly kind: PayloadErrorKind;
+  constructor(message: string, kind: PayloadErrorKind = 'broken') {
     super(message);
     this.name = 'PayloadError';
+    this.kind = kind;
   }
 }
 
@@ -149,6 +159,10 @@ export function unpack(a: unknown): WrappedStats {
 
 function unpackUnchecked(a: unknown): WrappedStats {
   if (!Array.isArray(a)) return bad('not an array');
+  // Checked before the length: a newer layout may have any shape after its version.
+  if (Number.isSafeInteger(a[0]) && (a[0] as number) > PAYLOAD_VERSION) {
+    throw new PayloadError(`payload version ${a[0]} is newer than ${PAYLOAD_VERSION}`, 'newer');
+  }
   if (a.length !== 19) bad('wrong length');
   if (a[0] !== PAYLOAD_VERSION) bad('unsupported version');
   const year = int(a[1], 'year', 2100);
