@@ -165,6 +165,26 @@ pre {
   padding: 2.6cqw 5cqw;
   text-transform: none;
 }
+.saving {
+  position: absolute;
+  left: 3.2cqw;
+  right: 3.2cqw;
+  bottom: 3.2cqw;
+  height: 1.2cqw;
+  min-height: 3px;
+  border-radius: 1cqw;
+  background: color-mix(in srgb, var(--fg) 28%, transparent);
+  overflow: hidden;
+  display: none;
+  pointer-events: none;
+}
+.saving.show {
+  display: block;
+}
+.btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
 .toast {
   position: absolute;
   left: 50%;

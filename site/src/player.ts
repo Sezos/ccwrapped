@@ -1,6 +1,7 @@
 import { planSlides, type SlideId } from '@shared/slides.js';
 import type { WrappedStats } from '@shared/types.js';
 import { navTarget, nextTheme, readTheme, resolveIndex, saveTheme } from './controls.js';
+import { canShareFile, deliver, renderVideo } from './export/index.js';
 import { canvasMeasure, paint, type SlideCtx, W } from './render/ops.js';
 import { LAYOUTS } from './render/slides/index.js';
 import { loadFont, THEMES, type ThemeName } from './render/theme.js';
@@ -10,12 +11,88 @@ const HOLD_MS = 250;
 /** Per-slide hold when the visitor prefers reduced motion (each slide shows its final state). */
 const REDUCED_SECONDS = 5;
 
+export interface SaveUi {
+  toast(msg: string): void;
+  /** The story as set up right now; the export renders exactly this. */
+  settings(): { stats: WrappedStats; theme: ThemeName; hideProjects: boolean };
+  /** Shows export progress (0..1), or hides the bar with null. */
+  progress(p: number | null): void;
+  /** The save button's label, and whether it takes taps. */
+  button(label: string, enabled: boolean): void;
+  /** Locks the theme and project toggles while a file is being made. */
+  lock(on: boolean): void;
+}
+
+type SaveState = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ready'; file: File };
+
 /**
- * Task 13 integration point: replace this body with the video export.
- * `ui.toast` shows a short message over the player.
+ * The save button's two-tap flow. The first tap renders the file (seconds of work,
+ * so the tap's user activation is gone by the end); the button then turns into
+ * "Share video" and the second tap opens the share sheet inside a fresh gesture,
+ * which iOS Safari requires for `navigator.share`.
  */
-export function requestSave(ui: { toast(msg: string): void }): void {
-  ui.toast('Coming soon');
+export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
+  let state: SaveState = { kind: 'idle' };
+
+  function idle(): void {
+    state = { kind: 'idle' };
+    ui.progress(null);
+    ui.lock(false);
+    ui.button('Save video', true);
+  }
+
+  async function make(): Promise<void> {
+    state = { kind: 'busy' };
+    ui.lock(true);
+    ui.progress(0);
+    ui.button('Saving… 0%', false);
+    const { stats, theme, hideProjects } = ui.settings();
+    let shown = -1;
+    try {
+      const file = await renderVideo(stats, {
+        theme,
+        hideProjects,
+        onProgress(p) {
+          ui.progress(p);
+          const pct = Math.floor(p * 100);
+          if (pct !== shown) ui.button(`Saving… ${pct}%`, false);
+          shown = pct;
+        },
+      });
+      state = { kind: 'ready', file };
+      ui.progress(null);
+      ui.lock(false);
+      const image = file.type.startsWith('image/');
+      const noun = image ? 'image' : 'video';
+      ui.button(canShareFile(file) ? `Share ${noun}` : `Download ${noun}`, true);
+      if (image) ui.toast("This browser can't make video, so here's the summary card");
+    } catch (err) {
+      console.error('ccwrapped: export failed', err);
+      idle();
+      ui.toast("Couldn't make the video. Tap Save to try again.");
+    }
+  }
+
+  async function hand(file: File): Promise<void> {
+    try {
+      const how = await deliver(file);
+      if (how === 'downloaded') ui.toast('Downloaded');
+    } catch (err) {
+      console.error('ccwrapped: delivery failed', err);
+      ui.toast("Couldn't save the file. Try again.");
+    }
+  }
+
+  return {
+    tap() {
+      if (state.kind === 'idle') void make();
+      else if (state.kind === 'ready') void hand(state.file);
+    },
+    /** Theme or project names changed: a finished file no longer matches the story. */
+    reset() {
+      if (state.kind === 'ready') idle();
+    },
+  };
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
@@ -83,7 +160,9 @@ async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
   end.append(saveBtn, replayBtn);
   const toast = el('div', 'toast');
   toast.setAttribute('role', 'status');
-  stage.append(canvas, bar, tools, end, toast);
+  const saving = el('div', 'saving');
+  saving.append(el('i', 'fill'));
+  stage.append(canvas, bar, tools, end, saving, toast);
   player.append(stage);
   root.replaceChildren(player);
 
@@ -95,14 +174,28 @@ async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
   const measure = canvasMeasure(ctx);
 
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  const ui = {
-    toast(msg: string) {
+  const savingFill = saving.querySelector<HTMLElement>('.fill');
+  const saver = createSaver({
+    toast(msg) {
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     },
-  };
+    settings: () => ({ stats, theme, hideProjects }),
+    progress(p) {
+      saving.classList.toggle('show', p !== null);
+      if (savingFill) savingFill.style.transform = `scaleX(${p ?? 0})`;
+    },
+    button(label, enabled) {
+      saveBtn.textContent = label;
+      saveBtn.disabled = !enabled;
+    },
+    lock(on) {
+      themeBtn.disabled = on;
+      if (hideBox) hideBox.disabled = on;
+    },
+  });
 
   const duration = (): number => (reduced ? REDUCED_SECONDS : SLIDE_SECONDS[ids[index]]);
   const lastIndex = (): number => ids.length - 1;
@@ -251,13 +344,15 @@ async function run(root: HTMLElement, stats: WrappedStats): Promise<void> {
   themeBtn.addEventListener('click', () => {
     theme = nextTheme(theme);
     saveTheme(storage(), theme);
+    saver.reset();
     draw();
   });
   hideBox?.addEventListener('change', () => {
     hideProjects = hideBox?.checked ?? hideProjects;
+    saver.reset();
     replan();
   });
-  saveBtn.addEventListener('click', () => requestSave(ui));
+  saveBtn.addEventListener('click', () => saver.tap());
   replayBtn.addEventListener('click', replay);
   window.addEventListener('resize', resize);
 
