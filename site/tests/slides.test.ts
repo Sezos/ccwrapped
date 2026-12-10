@@ -321,6 +321,30 @@ describe('models and tools', () => {
     expect(s).toContain('75%');
   });
 
+  it('model rows count up in fixed-width digit cells, right-aligned to the safe zone', () => {
+    const narrowOne: Measure = (text, size) => [...text].reduce((w, c) => w + (c === '1' ? 0.3 : 0.6) * size, 0);
+    const rows = (share: number, t: number) => {
+      const stats = full({
+        models: [
+          { name: 'Opus 4.5', share: 50 },
+          { name: 'Sonnet 4.5', share },
+        ],
+      });
+      const ops = texts(LAYOUTS.models(ctx(stats, { measure: narrowOne }), t));
+      // Per-model rows are drawn at 44 px; the hero share is larger.
+      return ops.filter((o) => o.size === 44 && o.text.length === 1 && (o.alpha ?? 1) > 0);
+    };
+    const ones = rows(11, 1);
+    const eights = rows(88, 1);
+    expect(ones.map((o) => o.text).join('')).toContain('11%');
+    expect(eights.map((o) => o.text).join('')).toContain('88%');
+    const pos = (ops: TextOp[]) => ops.map((o) => [o.x, o.y, o.align]);
+    expect(pos(ones)).toEqual(pos(eights));
+    for (const o of ones) expect(box(o, narrowOne).x1).toBeLessThanOrEqual(1020 + 1e-6);
+    // The whole value is readable from the invisible copy.
+    expect(strings(LAYOUTS.models(ctx(full()), 1))).toContain('20%');
+  });
+
   it('tools list the top tools with counts', () => {
     const s = joined(LAYOUTS.tools(ctx(full()), 1));
     for (const name of ['Bash', 'Edit', 'Read', 'Grep', 'Chrome Browser']) expect(s).toContain(name);

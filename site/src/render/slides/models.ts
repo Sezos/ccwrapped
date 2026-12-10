@@ -1,11 +1,13 @@
 import type { DrawOp, SlideLayout } from '../ops.js';
 import {
   CAP,
+  cellsWidth,
   chrome,
   fitLine,
   fromLabel,
   HEAVY,
   LIGHT,
+  numberOps,
   numberWithWord,
   palette,
   phase,
@@ -46,12 +48,13 @@ export const models: SlideLayout = (c, t) => {
     let y = shareY + 150;
     list.forEach((model, i) => {
       const p = phase(t, 0.3 + i * 0.08, 0.6 + i * 0.08);
+      // Right-anchored digit cells: the "%" stays put and digits don't jitter while counting.
       const pct = `${Math.round(model.share * p)}%`;
-      const pctW = m('100%', 44, HEAVY);
+      const pctW = cellsWidth(m, '100%', 44, HEAVY);
       const label = fitLine(m, model.name, LIGHT, WIDTH - pctW - 24, 44, 28);
       const row: DrawOp[] = [
         text(X0, y, label.text, label.size, LIGHT, pal.fg),
-        text(X1, y, pct, 44, HEAVY, pal.fg, 'right'),
+        ...numberOps(m, pct, X1 - cellsWidth(m, pct, 44, HEAVY), y, 44, HEAVY, pal.fg),
         { op: 'rect', x: X0, y: y + 24, w: WIDTH, h: 26, fill: tint(pal.fg, 0.16) },
       ];
       const fillW = (WIDTH * Math.max(0, Math.min(100, model.share)) * p) / 100;
