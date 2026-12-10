@@ -19,9 +19,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
       - run: npm ci
+      # The site is a separate package (Vite, mediabunny); typecheck covers it with `tsc -p site`.
+      - run: npm ci --prefix site
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: node dist/cli.js --help
+      - run: npm run build --prefix site
