@@ -23,3 +23,16 @@ test('heavy input stays within the budget', () => {
   expect(r.url.startsWith(`${SITE_ORIGIN}/#`)).toBe(true);
   expect(decode(r.url)).toEqual(r.stats);
 });
+
+test('every name is cut to 64 code points before packing', () => {
+  const s = typical();
+  const long = '🚀'.repeat(100);
+  s.models = [{ name: long, share: 100 }];
+  s.tools = [{ name: long, count: 5 }];
+  s.projects = [{ name: long, prompts: 5 }];
+  const r = buildLink(s);
+  for (const n of [r.stats.models[0].name, r.stats.tools[0].name, r.stats.projects[0].name]) {
+    expect(Array.from(n).length).toBeLessThanOrEqual(64);
+  }
+  expect(decode(r.url)).toEqual(r.stats);
+});
