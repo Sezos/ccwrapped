@@ -14,8 +14,10 @@ export interface WrappedStats {
   activeDays: number;
   longestStreak: number;
   busiestDay: { date: string; messages: number };
-  /** 53 values: 0 = no data, 1..3 = activity tertile. */
+  /** 53 values: 0 = no data, 1..3 = activity tertile. Empty when the link dropped the strip. */
   weeks: number[];
+  /** Weeks of the year with any data (0..53). Kept when `weeks` is dropped, for the outro's "N of 52 weeks tracked". */
+  weeksTracked: number;
   /** 24 values. */
   hours: number[];
   models: { name: string; share: number }[];

@@ -15,6 +15,7 @@ function stats(over: Partial<WrappedStats> = {}): WrappedStats {
     longestStreak: 4,
     busiestDay: { date: '2026-03-03', messages: 30 },
     weeks: [],
+    weeksTracked: 20,
     hours: new Array(24).fill(1),
     models: [{ name: 'Opus', share: 1 }],
     tools: [{ name: 'Bash', count: 10 }],

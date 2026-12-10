@@ -21,11 +21,13 @@ import {
 
 export const DISCLAIMER = 'Unofficial. Not affiliated with Anthropic or Spotify.';
 
-/** "41 of 52 weeks tracked" when some week of the year has no data; null when weeks were dropped or full. */
-export function weeksTracked(weeks: number[]): string | null {
-  if (weeks.length === 0 || !weeks.some((w) => w === 0)) return null;
-  const n = Math.min(52, weeks.filter((w) => w > 0).length);
-  return `${n} of 52 weeks tracked`;
+/**
+ * "41 of 52 weeks tracked" when some week of the year has no data; null when all 53 have some.
+ * Reads the scalar `weeksTracked`, not the strip, so the line survives a link that dropped `weeks`.
+ */
+export function weeksTracked(tracked: number): string | null {
+  if (tracked >= 53) return null;
+  return `${Math.min(52, tracked)} of 52 weeks tracked`;
 }
 
 function rows(s: WrappedStats): [string, string][] {
@@ -103,7 +105,7 @@ export const outro: SlideLayout = (c, t) => {
   // Footer lines sit at the bottom of the safe zone: fade only.
   const foot = phase(t, 0.55, 0.8);
   const footer: DrawOp[] = [text(X0, by + bh + 64, 'ccwrapped.badral.dev', 40, LIGHT, pal.fg)];
-  const weeks = weeksTracked(s.weeks);
+  const weeks = weeksTracked(s.weeksTracked);
   if (weeks !== null) footer.push(text(X0, by + bh + 118, weeks, 32, LIGHT, pal.muted));
   const disc = fitLine(m, DISCLAIMER, LIGHT, WIDTH, 28, 20);
   footer.push(text(X0, BOT - 14, disc.text, disc.size, LIGHT, pal.muted));

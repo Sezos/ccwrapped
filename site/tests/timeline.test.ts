@@ -15,6 +15,7 @@ const fullStats: WrappedStats = {
   longestStreak: 24,
   busiestDay: { date: '2026-10-28', messages: 1_202 },
   weeks: new Array(53).fill(1),
+  weeksTracked: 53,
   hours: new Array(24).fill(1),
   models: [{ name: 'Opus 4.5', share: 100 }],
   tools: [{ name: 'Bash', count: 100 }],

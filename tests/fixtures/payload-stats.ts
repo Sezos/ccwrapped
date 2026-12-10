@@ -13,6 +13,7 @@ export function typical(): WrappedStats {
     longestStreak: 21,
     busiestDay: { date: '2026-06-18', messages: 480 },
     weeks: Array.from({ length: 53 }, (_, i) => i % 4),
+    weeksTracked: 39, // i % 4 is 0 for 14 of the 53 weeks
     hours: Array.from({ length: 24 }, (_, i) => i * 3),
     models: [
       { name: 'opus', share: 62 },
@@ -54,6 +55,7 @@ export function heavy(): WrappedStats {
       prompts: 987_654_321 - i,
     })),
     weeks: Array.from({ length: 53 }, (_, i) => (i * 7 + 1) % 4),
+    weeksTracked: 40, // (i * 7 + 1) % 4 is 0 for 13 of the 53 weeks
     hours: Array.from({ length: 24 }, (_, i) => 987_654_321 - i * 1000),
   };
 }

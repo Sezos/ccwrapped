@@ -81,6 +81,15 @@ describe('buildStats', () => {
     expect(s?.weeks[0]).not.toBe(0);
     expect(s?.weeks[1]).toBe(0);
     expect(s?.weeks[2]).not.toBe(0);
+    expect(s?.weeksTracked).toBe(2);
+  });
+
+  it('counts weeks tracked as the weeks with any messages', () => {
+    const days = new Map<string, TranscriptDay>();
+    for (let w = 0; w < 53; w += 2) days.set(addDays('2026-01-01', w * 7), tday(1));
+    const s = buildStats(transcript({ days }), new Map(), opts);
+    expect(s?.weeksTracked).toBe(27);
+    expect(s?.weeksTracked).toBe(s?.weeks.filter((w) => w > 0).length);
   });
 
   it('assigns tertiles, with a single active week = 3', () => {

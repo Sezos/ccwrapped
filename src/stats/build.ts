@@ -98,6 +98,7 @@ export function buildStats(
     longestStreak: longest,
     busiestDay: busiest,
     weeks: tertiles(weekTotals),
+    weeksTracked: weekTotals.filter((v) => v > 0).length,
     hours: [...t.hours],
     models,
     tools: ranked(mergeNames(t.tools, friendlyTool)).slice(0, 5),

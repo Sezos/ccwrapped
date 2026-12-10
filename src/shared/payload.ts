@@ -62,7 +62,12 @@ function daysInYear(y: number): number {
  * Positional layout:
  * [version, year, since, detailFrom, tokensFrom, messages, sessions, prompts, activeDays,
  *  longestStreak, busiestDoy, busiestMessages, weeks (base-4 string), hours, models, tools,
- *  projects, tokens]. Dates are zero-based day-of-year relative to year.
+ *  projects, tokens, weeksTracked]. Dates are zero-based day-of-year relative to year.
+ *
+ * v1 links live forever: `npx` caches keep old CLI versions around, and those keep printing
+ * v1 links long after a newer CLI ships. A future layout must take a new version number, and
+ * the site must keep decoding every v1 link exactly as it does now (see the frozen v1 fixture
+ * in site/tests/decode.test.ts).
  */
 export function pack(s: WrappedStats): unknown[] {
   const doy = (k: string | null) => {
@@ -92,6 +97,7 @@ export function pack(s: WrappedStats): unknown[] {
     s.tools.map((t) => [t.name, t.count]),
     s.projects.map((p) => [p.name, p.prompts]),
     s.tokens,
+    s.weeksTracked,
   ];
 }
 
@@ -143,7 +149,7 @@ export function unpack(a: unknown): WrappedStats {
 
 function unpackUnchecked(a: unknown): WrappedStats {
   if (!Array.isArray(a)) return bad('not an array');
-  if (a.length !== 18) bad('wrong length');
+  if (a.length !== 19) bad('wrong length');
   if (a[0] !== PAYLOAD_VERSION) bad('unsupported version');
   const year = int(a[1], 'year', 2100);
   if (year < 2000) bad('year');
@@ -153,6 +159,8 @@ function unpackUnchecked(a: unknown): WrappedStats {
   const weeksRaw = str(a[12], 'weeks');
   if (!(weeksRaw.length === 0 || (weeksRaw.length === 53 && /^[0-3]+$/.test(weeksRaw)))) bad('weeks');
   const weeks = Array.from(weeksRaw, Number);
+  const weeksTracked = int(a[18], 'weeksTracked', 53);
+  if (weeks.length > 0 && weeksTracked !== weeks.filter((w) => w > 0).length) bad('weeksTracked');
 
   const hoursRaw = list(a[13], 'hours', 24);
   if (hoursRaw.length !== 24) bad('hours');
@@ -183,6 +191,7 @@ function unpackUnchecked(a: unknown): WrappedStats {
     longestStreak: int(a[9], 'longestStreak'),
     busiestDay: { date: date(a[10], 'busiest date'), messages: int(a[11], 'busiest messages') },
     weeks,
+    weeksTracked,
     hours,
     models,
     tools,

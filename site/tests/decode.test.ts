@@ -17,6 +17,7 @@ const stats: WrappedStats = {
   longestStreak: 9,
   busiestDay: { date: '2026-05-05', messages: 321 },
   weeks: Array.from({ length: 53 }, (_, i) => i % 4),
+  weeksTracked: 39,
   hours: Array.from({ length: 24 }, (_, i) => i * 3),
   models: [{ name: 'model-a', share: 70 }],
   tools: [{ name: 'Read', count: 400 }],
@@ -47,6 +48,15 @@ describe('decodeFragment', () => {
     const { url } = buildLink(stats);
     const h = hashOf(url);
     await expect(decodeFragment(h.slice(0, Math.floor(h.length / 2)))).rejects.toBeInstanceOf(PayloadError);
+  });
+
+  // DO NOT EDIT this fixture or relax this test. v1 links must decode forever: `npx` caches keep
+  // old CLI versions around, and those keep printing v1 links long after a newer CLI ships. A new
+  // payload layout takes a new version number; the site keeps a v1 decoder alongside it.
+  it('decodes a frozen v1 link exactly (old npx caches keep producing them)', async () => {
+    const V1 =
+      '#lY07CsMwFATvonoC76cn6RpphQuD3cXY96-CTS6QhSl2it2pmFjiTgh1oOZBTVof9M4tAjeliJr_TWEKTj5DaEU7plhgDZf71xMfhBGV6FSlBrWRQjqZ5FiYsxzntn9ea6HJ8oj3vm6FkF_d9uN8rddVULtVlSf4WL4';
+    expect(await decodeFragment(V1)).toEqual(stats);
   });
 
   it('rejects a version-2 payload', async () => {

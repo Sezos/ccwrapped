@@ -13,6 +13,7 @@ const fake: Measure = (text, size) => text.length * size * 0.6;
 const PROJECTS = ['zephyr-ledger', 'Хөтөлбөр-апп', 'night-market-api', 'dotfiles-v9', 'quill-notes'];
 
 function full(over: Partial<WrappedStats> = {}): WrappedStats {
+  const weeks = over.weeks ?? Array.from({ length: 53 }, (_, i) => (i < 6 || i === 30 ? 0 : (i % 3) + 1));
   return {
     year: 2026,
     since: '2026-02-13',
@@ -24,7 +25,8 @@ function full(over: Partial<WrappedStats> = {}): WrappedStats {
     activeDays: 142,
     longestStreak: 24,
     busiestDay: { date: '2026-10-28', messages: 1_202 },
-    weeks: Array.from({ length: 53 }, (_, i) => (i < 6 || i === 30 ? 0 : (i % 3) + 1)),
+    weeks,
+    weeksTracked: weeks.filter((w) => w > 0).length,
     hours: [2, 1, 1, 3, 3, 2, 1, 0, 1, 2, 4, 5, 5, 6, 9, 12, 11, 8, 6, 4, 5, 5, 4, 3],
     models: [
       { name: 'Opus 4.5', share: 75 },
@@ -60,6 +62,7 @@ function minimal(): WrappedStats {
     longestStreak: 1,
     busiestDay: { date: '2026-12-01', messages: 4 },
     weeks: Array.from({ length: 53 }, (_, i) => (i === 47 ? 1 : 0)),
+    weeksTracked: 1,
     hours,
     models: [{ name: 'Opus 4.5', share: 100 }],
     tools: [{ name: 'Bash', count: 3 }],
@@ -439,8 +442,13 @@ describe('outro', () => {
     expect(joined(LAYOUTS.outro(ctx(full({ weeks: new Array(53).fill(1) })), 1))).not.toContain('weeks tracked');
   });
 
-  it('omits the line when weeks were dropped from the link', () => {
-    expect(joined(LAYOUTS.outro(ctx(full({ weeks: [] })), 1))).not.toContain('weeks tracked');
+  it('keeps the line when the weekly strip was dropped from the link', () => {
+    expect(joined(LAYOUTS.outro(ctx(full({ weeks: [], weeksTracked: 41 })), 1))).toContain('41 of 52 weeks tracked');
+    expect(joined(LAYOUTS.outro(ctx(full({ weeks: [], weeksTracked: 52 })), 1))).toContain('52 of 52 weeks tracked');
+  });
+
+  it('omits the line when every week has data, strip or not', () => {
+    expect(joined(LAYOUTS.outro(ctx(full({ weeks: [], weeksTracked: 53 })), 1))).not.toContain('weeks tracked');
   });
 });
 

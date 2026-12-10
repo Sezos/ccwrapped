@@ -24,6 +24,34 @@ describe('pack/unpack', () => {
     expect(unpack(pack(s))).toEqual(s);
   });
 
+  test('carries weeks tracked as a scalar after tokens, so it survives a dropped strip', () => {
+    const p = pack(typical());
+    expect(p).toHaveLength(19);
+    expect(p[18]).toBe(39);
+    const dropped = { ...typical(), weeks: [] };
+    expect(unpack(pack(dropped)).weeksTracked).toBe(39);
+  });
+
+  test('rejects weeks tracked that is out of range or disagrees with the strip', () => {
+    const base = pack(typical());
+    const withTracked = (v: unknown, weeks: unknown = base[12]) => {
+      const p = [...base];
+      p[12] = weeks;
+      p[18] = v;
+      return p;
+    };
+    for (const v of [undefined, null, 'x', -1, 1.5, 54, Number.NaN, Number.MAX_SAFE_INTEGER + 1, true]) {
+      expect(() => unpack(withTracked(v))).toThrow(PayloadError);
+      expect(() => unpack(withTracked(v, ''))).toThrow(PayloadError);
+    }
+    // with the strip present, it must equal the strip's non-zero weeks
+    expect(() => unpack(withTracked(38))).toThrow(PayloadError);
+    expect(() => unpack(withTracked(40))).toThrow(PayloadError);
+    expect(() => unpack(withTracked(39))).not.toThrow();
+    // without the strip, any 0..53 is fine
+    for (const v of [0, 1, 39, 52, 53]) expect(unpack(withTracked(v, '')).weeksTracked).toBe(v);
+  });
+
   test('first element is the version', () => {
     expect(pack(typical())[0]).toBe(PAYLOAD_VERSION);
   });
@@ -35,6 +63,8 @@ describe('pack/unpack', () => {
     expect(() => unpack(null)).toThrow(PayloadError);
     expect(() => unpack('x')).toThrow(PayloadError);
     expect(() => unpack(p.slice(0, 5))).toThrow(PayloadError);
+    expect(() => unpack(p.slice(0, 18))).toThrow(PayloadError);
+    expect(() => unpack([...p, 0])).toThrow(PayloadError);
     expect(() => unpack([])).toThrow(PayloadError);
   });
 
@@ -138,6 +168,7 @@ describe('pack/unpack', () => {
       [1, ...Array(30).fill({})],
       [1, ...Array(30).fill('a')],
       [1, 2026, 0, null, null, 1, 1, 1, 1, 1, 0, 1, '', [], [], [], [], 1, 'extra'],
+      [1, 2026, 0, null, null, 1, 1, 1, 1, 1, 0, 1, '', [], [], [], [], 1, 1, 'extra'],
       Object.create(null),
       () => 1,
       Symbol('x'),

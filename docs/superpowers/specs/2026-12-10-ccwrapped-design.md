@@ -112,7 +112,7 @@ A small rule table maps stats to a two-part label: an adjective from the time pa
 - **Gaps in the middle.** History can have holes. Badral's cache stops on Aug 31, his transcripts start around Oct 15, and his cache's token data only starts on May 5. *(Claude's call)*
   - The payload carries **per-metric coverage**: a 53-week "has data" bitmap for activity, plus the first and last covered day for each transcript-only metric (tools, projects, hours, models, tokens).
   - A slide whose metric covers less than the whole period shows its own range ("from Oct 15").
-  - The outro shows "N of 52 weeks tracked" when coverage is incomplete.
+  - The outro shows "N of 52 weeks tracked" when coverage is incomplete. N comes from a separate weeks-tracked count (0–53) in the payload, so the line survives when the activity strip is dropped to fit the link.
   - Streaks are computed only from days with data. A hole ends a streak; it never bridges one.
 
 ### 6.4 CLI behavior
@@ -129,6 +129,7 @@ A small rule table maps stats to a two-part label: an adjective from the time pa
 - Compact versioned JSON (`v: 1`) → deflate-raw → base64url → `https://ccwrapped.badral.dev/#<payload>`.
 - **Budget: the whole URL ≤ 400 characters**, so the half-block QR code (about QR version 13, under 80 columns with the quiet zone) fits a default 80-column terminal. 900 characters would need about 109 columns. *(Claude's call, after the builder check)*
   - To fit: integers only, a positional array schema instead of keyed JSON, top-5 lists, 24 hour buckets packed as small quantized values, and the 53-week activity strip as 2 bits per week.
+  - v1 field order: version, year, since, detailFrom, tokensFrom, messages, sessions, prompts, activeDays, longestStreak, busiest day, busiest-day messages, weeks strip, hours, models, tools, projects, tokens, weeks tracked. The site must keep decoding v1 links forever, because old `npx` caches keep producing them; a new layout takes a new version number.
   - If it's still over budget, drop optional fields in this fixed order: the activity strip, tools beyond 3, projects beyond 3, then project names truncated to 12 characters.
   - The CLI always prints the plain link too, and `--open` opens it, so a QR code that doesn't scan never blocks the user.
 - The site validates the payload. A missing, broken or newer version shows a friendly "run `npx ccwrapped` to get your link" page.
