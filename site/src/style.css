@@ -57,3 +57,139 @@ pre {
   padding: 1rem;
   overflow: auto;
 }
+
+/* Player */
+.player {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  --fg: #fff;
+  --bg: #222;
+  --accent: #ff0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bar {
+  position: absolute;
+  top: 3.2cqw;
+  left: 3.2cqw;
+  right: 3.2cqw;
+  display: flex;
+  gap: 1.2cqw;
+  pointer-events: none;
+}
+.seg {
+  flex: 1;
+  height: 0.9cqw;
+  min-height: 2px;
+  border-radius: 1cqw;
+  background: color-mix(in srgb, var(--fg) 28%, transparent);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.tools {
+  position: absolute;
+  top: 8cqw;
+  left: 3.2cqw;
+  right: 3.2cqw;
+  display: flex;
+  gap: 2cqw;
+  justify-content: space-between;
+}
+.btn {
+  font:
+    600 3.4cqw / 1.2 system-ui,
+    sans-serif;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 0.4cqw solid var(--fg);
+  border-radius: 99px;
+  padding: 2cqw 3.4cqw;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6cqw;
+  text-transform: none;
+}
+.toggle input {
+  accent-color: var(--fg);
+  width: 3.6cqw;
+  height: 3.6cqw;
+  margin: 0;
+}
+.btn:focus-visible {
+  outline: 0.8cqw solid var(--fg);
+  outline-offset: 0.6cqw;
+}
+.btn.primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+.end {
+  position: absolute;
+  left: 3.2cqw;
+  right: 3.2cqw;
+  bottom: 8cqw;
+  display: none;
+  gap: 2.4cqw;
+  justify-content: center;
+}
+.end.show {
+  display: flex;
+}
+.end .btn {
+  font-size: 4.2cqw;
+  padding: 2.6cqw 5cqw;
+  text-transform: none;
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24cqw;
+  transform: translateX(-50%);
+  padding: 2cqw 4cqw;
+  border-radius: 99px;
+  background: var(--fg);
+  color: var(--bg);
+  font:
+    600 3.6cqw system-ui,
+    sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.toast.show {
+  opacity: 1;
+}
+.notice code,
+.landing code {
+  font-family: ui-monospace, monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}

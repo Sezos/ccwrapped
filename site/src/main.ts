@@ -1,6 +1,7 @@
 import './style.css';
 import { decodeFragment } from './decode.js';
 import { showLanding } from './landing.js';
+import { startPlayer } from './player.js';
 
 async function start(): Promise<void> {
   const root = document.getElementById('app');
@@ -12,10 +13,7 @@ async function start(): Promise<void> {
   }
   try {
     const stats = await decodeFragment(hash);
-    // Placeholder until the player lands (Task 12).
-    const pre = document.createElement('pre');
-    pre.textContent = JSON.stringify(stats, null, 2);
-    root.replaceChildren(pre);
+    startPlayer(root, stats);
   } catch {
     showLanding(root, 'broken');
   }

@@ -13,7 +13,11 @@ export function showLanding(root: HTMLElement, reason: 'none' | 'broken'): void 
   const main = el('main', undefined, 'landing');
 
   if (reason === 'broken') {
-    const note = el('p', BROKEN_MESSAGE, 'notice');
+    const note = el('p', undefined, 'notice');
+    // Backtick-quoted spans become <code> nodes (DOM only, no innerHTML).
+    BROKEN_MESSAGE.split('`').forEach((part, i) => {
+      note.append(i % 2 === 1 ? el('code', part) : document.createTextNode(part));
+    });
     note.setAttribute('role', 'alert');
     main.append(note);
   }
