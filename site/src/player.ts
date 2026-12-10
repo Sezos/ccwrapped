@@ -1,7 +1,7 @@
 import { planSlides, type SlideId } from '@shared/slides.js';
 import type { WrappedStats } from '@shared/types.js';
 import { navTarget, nextTheme, readTheme, resolveIndex, saveTheme } from './controls.js';
-import { canShareFile, deliver, renderVideo } from './export/index.js';
+import { deliver, renderVideo, willShare } from './export/index.js';
 import { canvasMeasure, paint, type SlideCtx, W } from './render/ops.js';
 import { LAYOUTS } from './render/slides/index.js';
 import { loadFont, THEMES, type ThemeName } from './render/theme.js';
@@ -23,7 +23,7 @@ export interface SaveUi {
   lock(on: boolean): void;
 }
 
-type SaveState = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ready'; file: File };
+type SaveState = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ready'; file: File; label: string };
 
 /**
  * The save button's two-tap flow. The first tap renders the file (seconds of work,
@@ -48,6 +48,7 @@ export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
     ui.button('Saving… 0%', false);
     const { stats, theme, hideProjects } = ui.settings();
     let shown = -1;
+    let fellBack = false;
     try {
       const file = await renderVideo(stats, {
         theme,
@@ -55,17 +56,23 @@ export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
         onProgress(p) {
           ui.progress(p);
           const pct = Math.floor(p * 100);
-          if (pct !== shown) ui.button(`Saving… ${pct}%`, false);
+          if (pct !== shown && !fellBack) ui.button(`Saving… ${pct}%`, false);
           shown = pct;
         },
+        onFallback() {
+          fellBack = true;
+          ui.progress(0);
+          ui.button('Trying another way…', false);
+        },
       });
-      state = { kind: 'ready', file };
       ui.progress(null);
       ui.lock(false);
       const image = file.type.startsWith('image/');
       const noun = image ? 'image' : 'video';
-      ui.button(canShareFile(file) ? `Share ${noun}` : `Download ${noun}`, true);
-      if (image) ui.toast("This browser can't make video, so here's the summary card");
+      const label = willShare(file) ? `Share ${noun}` : `Download ${noun}`;
+      state = { kind: 'ready', file, label };
+      ui.button(label, true);
+      if (image) ui.toast("Couldn't make a video here, so here's the summary card");
     } catch (err) {
       console.error('ccwrapped: export failed', err);
       idle();
@@ -73,10 +80,12 @@ export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
     }
   }
 
-  async function hand(file: File): Promise<void> {
+  async function hand(file: File, label: string): Promise<void> {
     try {
       const how = await deliver(file);
       if (how === 'downloaded') ui.toast('Downloaded');
+      // The browser refused the share (activation expired); the file is still ready for another tap.
+      else if (how === 'retry') ui.toast(`Tap ${label} again`);
     } catch (err) {
       console.error('ccwrapped: delivery failed', err);
       ui.toast("Couldn't save the file. Try again.");
@@ -86,7 +95,7 @@ export function createSaver(ui: SaveUi): { tap(): void; reset(): void } {
   return {
     tap() {
       if (state.kind === 'idle') void make();
-      else if (state.kind === 'ready') void hand(state.file);
+      else if (state.kind === 'ready') void hand(state.file, state.label);
     },
     /** Theme or project names changed: a finished file no longer matches the story. */
     reset() {

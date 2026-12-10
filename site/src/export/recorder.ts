@@ -11,6 +11,8 @@ export function recorderType(): string | undefined {
   return pickRecorderType((t) => MediaRecorder.isTypeSupported(t));
 }
 
+const STOP_MS = 5_000;
+
 export function recordVideo(scene: Scene, type: string, onProgress: (p: number) => void): Promise<Blob> {
   return new Promise<Blob>((resolve, reject) => {
     scene.drawAt(0);
@@ -43,6 +45,11 @@ export function recordVideo(scene: Scene, type: string, onProgress: (p: number) 
       onProgress(Math.min(1, sec / scene.total));
       if (sec >= scene.total) {
         recorder.stop();
+        // If the recorder never reports that it stopped, give up so the PNG fallback can run.
+        setTimeout(() => {
+          stopTracks();
+          reject(new Error('recorder did not stop'));
+        }, STOP_MS);
         return;
       }
       raf = requestAnimationFrame(tick);
