@@ -36,7 +36,7 @@ export const THEMES: Record<ThemeName, { bg: string[]; fg: string; accent: strin
 /** Canvas font family name, e.g. `ctx.font = \`900 120px ${FONT_FAMILY}\``. No spaces, so it needs no quotes. */
 export const FONT_FAMILY = 'ScienceGothic';
 
-// One woff2 per subset and weight (from @fontsource/science-gothic). Each face only claims
+// One woff2 per subset and weight (copied into public/fonts from @fontsource/science-gothic). Each face only claims
 // its own unicode range, so together they behave as one family. cyrillic-ext carries the
 // Mongolian letters Ө ө Ү ү.
 const SUBSETS: { name: string; range: string }[] = [
