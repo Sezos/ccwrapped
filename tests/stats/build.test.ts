@@ -58,6 +58,15 @@ describe('buildStats', () => {
     expect(s.busiestDay).toEqual({ date: '2026-02-13', messages: 10 });
   });
 
+  it('counts a session spanning several days once', () => {
+    const days = new Map<string, TranscriptDay>([
+      ['2026-04-01', tday(2, 0, ['a'])],
+      ['2026-04-02', tday(2, 0, ['a'])],
+    ]);
+    const cache = new Map<string, CacheDay>([['2026-03-01', { messages: 5, sessions: 2, tokens: null }]]);
+    expect(buildStats(transcript({ days, sessions: 1 }), cache, opts)?.sessions).toBe(3);
+  });
+
   it('does not bridge streaks across gaps and fills weeks', () => {
     const days = new Map<string, TranscriptDay>([
       ['2026-01-01', tday(1)],

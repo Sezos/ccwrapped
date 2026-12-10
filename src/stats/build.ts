@@ -38,7 +38,7 @@ export function buildStats(
 ): WrappedStats | null {
   const prefix = `${o.year}-`;
   const active = new Map<string, number>();
-  let sessions = 0;
+  let sessions = t.sessions;
   let tokens = 0;
   let prompts = 0;
   let detailFrom: string | null = null;
@@ -51,7 +51,6 @@ export function buildStats(
   for (const [day, d] of t.days) {
     if (!day.startsWith(prefix) || d.messages <= 0) continue;
     active.set(day, d.messages);
-    sessions += d.sessions.size;
     prompts += d.prompts;
     if (detailFrom === null || day < detailFrom) detailFrom = day;
     if (d.tokens > 0) noteTokens(day, d.tokens);
