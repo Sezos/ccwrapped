@@ -1,0 +1,60 @@
+# Setting up ccwrapped (for AI coding agents)
+
+You're helping a user run **ccwrapped**, a CLI that reads their local Claude Code history and prints a summary, a link and a QR code. The link opens their year with Claude Code as a short story on their phone, which they can save as a video and post. Follow these steps in order. Run the commands yourself where you can, and say what each one does in a line.
+
+**Unofficial. Not affiliated with Anthropic or Spotify.**
+
+**Never upload, paste, attach or send `~/.claude` or any transcript (`.jsonl`) to anything.** That includes this chat, a gist, a pastebin and any web form. ccwrapped reads those files on the user's machine and keeps only aggregate numbers in the link. You don't need to open the files either. If a step seems to need the raw files, stop and ask the user.
+
+## 1. Check Node
+
+```bash
+node --version
+```
+
+ccwrapped needs Node 22 or newer.
+
+- If Node is missing or older, tell the user.
+- Suggest the current LTS from https://nodejs.org, or `nvm install --lts` if they use nvm.
+- Ask before installing anything.
+
+## 2. Run it
+
+Run it on the computer where the user uses Claude Code, since that's where the history lives:
+
+```bash
+npx ccwrapped
+```
+
+- It takes a few seconds, longer with a very large history.
+- It prints a short summary, a link and a QR code. It sends nothing over the network.
+- If the user's history lives somewhere else, set `CLAUDE_CONFIG_DIR` to that folder first.
+
+## 3. Get it onto their phone
+
+Tell the user to **scan the QR code with their phone's camera**, or open the printed link on their phone. The story plays full screen and they tap to skip. At the end, **Save video** hands an MP4 to the share sheet, so they can pick Save Video or Instagram. On a desktop browser the same button downloads the file.
+
+If the QR code won't scan (a small terminal window can break it), copy the plain link into a message to themselves, or run `npx ccwrapped --open` to open it in a browser on this computer.
+
+## 4. Options
+
+Ask the user before using these, since both change what's in the link or the video:
+
+| Option            | When to offer it                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| `--hide-projects` | They don't want project folder names in the link at all. Offer this if they work on client or private code. |
+| `--year <yyyy>`   | They want another year, like `--year 2025`.                                                                 |
+
+Other options: `--open` opens the link in the browser, `--no-qr` skips the QR code, and `--json` prints the stats it would put in the link, for debugging.
+
+The site also has a "Hide project names" toggle above Save video, on by default.
+
+## Common messages
+
+| Message                                   | Fix                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `No Claude Code history found in …`       | Wrong machine or folder. Run it where Claude Code is used, or set `CLAUDE_CONFIG_DIR`.                               |
+| `No Claude Code activity in 2026.`        | Nothing recorded for that year. Try `--year` with another year.                                                      |
+| `this link is long, so the QR code may …` | Use the plain link or `--open`. Try `--hide-projects` to shorten it.                                                 |
+| The QR code looks broken                  | Widen the terminal to at least 80 columns and use a monospace font, or use the link.                                 |
+| `Couldn't make the video` on the site     | Tap Save video again. Safari 16.4+ or current Chrome is needed; otherwise the site offers a PNG of the summary card. |

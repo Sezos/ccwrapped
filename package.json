@@ -2,6 +2,23 @@
   "name": "ccwrapped",
   "version": "0.1.0",
   "description": "Your year with Claude Code, as a story you can post. Unofficial.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "wrapped",
+    "year-in-review",
+    "cli",
+    "stats",
+    "instagram-story"
+  ],
+  "homepage": "https://ccwrapped.badral.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sezos/ccwrapped.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Sezos/ccwrapped/issues"
+  },
   "type": "module",
   "bin": {
     "ccwrapped": "dist/cli.js"
