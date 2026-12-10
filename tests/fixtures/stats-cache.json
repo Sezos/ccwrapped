@@ -1,0 +1,17 @@
+{
+  "version": 5,
+  "lastComputedDate": "2031-03-04",
+  "dailyActivity": [
+    { "date": "2031-03-01", "messageCount": 120, "sessionCount": 3, "toolCallCount": 40 },
+    { "date": "2031-03-02", "messageCount": 75, "sessionCount": 2, "toolCallCount": 21 },
+    { "date": "2031-03-03", "messageCount": 9, "sessionCount": 1, "toolCallCount": 2 },
+    { "date": "not-a-date", "messageCount": 5, "sessionCount": 1, "toolCallCount": 1 },
+    { "date": "2031-03-04", "messageCount": "many", "sessionCount": 1, "toolCallCount": 1 }
+  ],
+  "dailyModelTokens": [
+    { "date": "2031-03-01", "tokensByModel": { "model-a": 1000, "model-b": 250 } },
+    { "date": "2031-03-02", "tokensByModel": { "model-a": 400 } }
+  ],
+  "totalSessions": 7,
+  "totalMessages": 209
+}
