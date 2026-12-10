@@ -15,9 +15,11 @@ function adjectiveFor(hours: number[]): string {
     }
   }
   if (best <= 0) return 'Nine-to-Five';
-  if (bestStart < 5) return 'Night-Shift';
-  if (bestStart < 9) return 'Early-Bird';
-  if (bestStart < 18) return 'Nine-to-Five';
+  // Classify by the window's middle hour, so a lone peak reads as itself.
+  const mid = (bestStart + 1) % 24;
+  if (mid < 5) return 'Night-Shift';
+  if (mid < 9) return 'Early-Bird';
+  if (mid < 18) return 'Nine-to-Five';
   return 'After-Hours';
 }
 

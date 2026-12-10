@@ -46,10 +46,10 @@ describe('personality adjective', () => {
 
   it('wraps around midnight', () => {
     const h = new Array(24).fill(0);
+    h[22] = 10;
     h[23] = 10;
     h[0] = 10;
-    h[1] = 10;
-    // window starting at 23 holds 30; start 23 is After-Hours
+    // window starting at 22 holds 30; its middle hour 23 is After-Hours
     expect(personality(stats({ hours: h })).adjective).toBe('After-Hours');
   });
 
@@ -58,6 +58,16 @@ describe('personality adjective', () => {
     h[3] = 5;
     h[15] = 5;
     expect(personality(stats({ hours: h })).adjective).toBe('Night-Shift');
+  });
+
+  it.each([
+    [6, 'Early-Bird'],
+    [2, 'Night-Shift'],
+    [20, 'After-Hours'],
+  ])('a single-hour peak at %i gives %s', (hour, adjective) => {
+    const h = new Array(24).fill(0);
+    h[hour] = 40;
+    expect(personality(stats({ hours: h })).adjective).toBe(adjective);
   });
 
   it('defaults to Nine-to-Five with no prompts', () => {
