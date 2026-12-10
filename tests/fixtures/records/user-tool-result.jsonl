@@ -1,0 +1,1 @@
+{"isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_test1","content":"ok"}]},"timestamp":"2026-03-01T10:00:00.000Z","cwd":"/Users/test/projects/demo","sessionId":"00000000-0000-4000-8000-000000000001"}
