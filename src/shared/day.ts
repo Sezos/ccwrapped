@@ -2,17 +2,28 @@
 
 const MS_PER_DAY = 86_400_000;
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(timeZone?: string): Intl.DateTimeFormat {
+  const key = timeZone ?? '';
+  let fmt = formatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    });
+    formatters.set(key, fmt);
+  }
+  return fmt;
+}
+
 function parts(d: Date, timeZone?: string): Record<string, string> {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  });
   const out: Record<string, string> = {};
-  for (const p of fmt.formatToParts(d)) out[p.type] = p.value;
+  for (const p of formatter(timeZone).formatToParts(d)) out[p.type] = p.value;
   return out;
 }
 

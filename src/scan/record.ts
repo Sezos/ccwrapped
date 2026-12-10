@@ -35,9 +35,26 @@ function mapUsage(u: unknown): Usage | null {
   };
 }
 
+const NON_PROMPT_TAGS = [
+  '<task-notification>',
+  '<system-reminder>',
+  '<local-command-stdout>',
+  '<local-command-stderr>',
+  '<local-command-caveat>',
+  '<bash-stdout>',
+  '<bash-stderr>',
+];
+
+const isInjected = (text: string): boolean => {
+  const t = text.trimStart();
+  return NON_PROMPT_TAGS.some((tag) => t.startsWith(tag));
+};
+
 function isPromptContent(content: unknown): boolean {
-  if (typeof content === 'string') return true;
-  return Array.isArray(content) && content.some((b) => isObj(b) && b.type === 'text');
+  if (typeof content === 'string') return !isInjected(content);
+  if (!Array.isArray(content)) return false;
+  const first = content.find((b) => isObj(b) && b.type === 'text');
+  return isObj(first) && !(typeof first.text === 'string' && isInjected(first.text));
 }
 
 /** Parse one transcript line. Returns null for anything we do not count; never throws. */

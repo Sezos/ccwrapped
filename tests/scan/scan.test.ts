@@ -68,3 +68,14 @@ test('a missing projects dir resolves to empty stats', async () => {
   expect(s.days.size).toBe(0);
   expect(s.hours).toEqual(new Array(24).fill(0));
 });
+
+test('an invalid time zone rejects with a clear error', async () => {
+  await expect(scanTranscripts(projects, { ...opts, timeZone: 'Not/AZone' })).rejects.toThrow(/time ?zone/i);
+});
+
+test('a throwing projectName propagates instead of being swallowed', async () => {
+  const boom = () => {
+    throw new Error('boom');
+  };
+  await expect(scanTranscripts(projects, { ...opts, projectName: boom })).rejects.toThrow('boom');
+});

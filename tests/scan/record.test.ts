@@ -101,3 +101,33 @@ test('garbage never throws', () => {
     expect(parseRecord(s)).toBeNull();
   }
 });
+
+const userLine = (content: unknown): string =>
+  JSON.stringify({
+    isSidechain: false,
+    type: 'user',
+    message: { role: 'user', content },
+    timestamp: '2026-03-01T10:00:00.000Z',
+    cwd: '/Users/test/projects/demo',
+    sessionId: SID,
+  });
+
+for (const tag of [
+  'task-notification',
+  'system-reminder',
+  'local-command-stdout',
+  'local-command-stderr',
+  'local-command-caveat',
+  'bash-stdout',
+  'bash-stderr',
+]) {
+  test(`<${tag}> content is a user record, not a prompt (string and text block)`, () => {
+    expect(parseRecord(userLine(`  \n<${tag}>placeholder</${tag}>`))?.kind).toBe('user');
+    expect(parseRecord(userLine([{ type: 'text', text: `<${tag}>x</${tag}>` }]))?.kind).toBe('user');
+  });
+}
+
+test('slash command and bash input stay prompts', () => {
+  expect(parseRecord(userLine('<command-name>/demo</command-name>'))?.kind).toBe('prompt');
+  expect(parseRecord(userLine([{ type: 'text', text: '<bash-input>ls</bash-input>' }]))?.kind).toBe('prompt');
+});
