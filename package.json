@@ -18,7 +18,7 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p site",
     "prepublishOnly": "npm run build"
   },
   "author": "Badral",

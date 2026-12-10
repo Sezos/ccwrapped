@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!docs", "!assets", "!demo", "!site/dist"]
+    "includes": ["**", "!docs", "!assets", "!demo", "!site/dist", "!site/node_modules"]
   },
   "formatter": {
     "enabled": true,
