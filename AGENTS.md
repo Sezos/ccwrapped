@@ -6,6 +6,8 @@ You're helping a user run **ccwrapped**, a CLI that reads their local Claude Cod
 
 **Never upload, paste, attach or send `~/.claude` or any transcript (`.jsonl`) to anything.** That includes this chat, a gist, a pastebin and any web form. ccwrapped reads those files on the user's machine and keeps only aggregate numbers in the link. You don't need to open the files either. If a step seems to need the raw files, stop and ask the user.
 
+**Don't paste or share the user's stats link** into third-party services, chats or issues without asking them first. The link contains their stats.
+
 ## 1. Check Node
 
 ```bash
@@ -51,10 +53,10 @@ The site also has a "Hide project names" toggle above Save video, on by default.
 
 ## Common messages
 
-| Message                                   | Fix                                                                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `No Claude Code history found in …`       | Wrong machine or folder. Run it where Claude Code is used, or set `CLAUDE_CONFIG_DIR`.                               |
-| `No Claude Code activity in 2026.`        | Nothing recorded for that year. Try `--year` with another year.                                                      |
-| `this link is long, so the QR code may …` | Use the plain link or `--open`. Try `--hide-projects` to shorten it.                                                 |
-| The QR code looks broken                  | Widen the terminal to at least 80 columns and use a monospace font, or use the link.                                 |
-| `Couldn't make the video` on the site     | Tap Save video again. Safari 16.4+ or current Chrome is needed; otherwise the site offers a PNG of the summary card. |
+| Message                                                       | Fix                                                                                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `No Claude Code history found in …`                           | Wrong machine or folder. Run it where Claude Code is used, or set `CLAUDE_CONFIG_DIR`.                                                                        |
+| `No Claude Code activity in 2026.`                            | Nothing recorded for that year. Try `--year` with another year.                                                                                               |
+| `this link is long, so the QR code may …`                     | Use the plain link or `--open`. Try `--hide-projects` to shorten it.                                                                                          |
+| The QR code looks broken                                      | Widen the terminal to at least 80 columns and use a monospace font, or use the link.                                                                          |
+| `Couldn't make the video. Tap Save to try again.` on the site | Tap Save video again. If it still fails, the site shows "Couldn't make a video here, so here's the summary card" and gives a PNG of the summary card instead. |

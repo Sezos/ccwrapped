@@ -9,9 +9,9 @@ Your year with Claude Code, as a story you can post. Messages, streaks, your bus
 [![ci](https://github.com/Sezos/ccwrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/Sezos/ccwrapped/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-4c1)](LICENSE)
 
-<img src="demo/story.gif" alt="A ccwrapped story playing: intro, message count, streak, peak hour, top model and tools, and the summary card. The numbers are invented." width="300">
+<img src="https://raw.githubusercontent.com/Sezos/ccwrapped/main/demo/story.gif" alt="A ccwrapped story playing: intro, message count, streak, peak hour, top model and tools, and the summary card. The numbers are invented." width="300">
 
-_Made with invented numbers. [Watch the full video](demo/story.mp4)._
+_Made with invented numbers. [Watch the full video](https://github.com/Sezos/ccwrapped/blob/main/demo/story.mp4)._
 
 </div>
 
@@ -81,7 +81,8 @@ Everything is computed from Claude Code's local files, for the current calendar 
 - **Subagents.** What your subagents did counts as real work, so their tool calls and tokens are included. Their records aren't counted as messages, and their prompts (which Claude wrote) aren't counted as prompts.
 - **Active days and streaks** come from days that have messages. A day with no data ends a streak and never bridges one.
 - **Tokens** include cache reads and cache writes, so the total is large. There's no dollar figure, since prices differ by plan and over time.
-- **Top tools** are counted from tool calls, with MCP tools grouped by server. **Top projects** use the last folder name of the working directory, never the full path.
+- **Top tools** are counted from tool calls, with MCP tools grouped by server. **Top projects** (ranked by prompts) use the last folder name of the working directory, never the full path.
+- **Peak hour** is counted from your prompts, the times you typed, not from all messages. Top projects are counted the same way.
 - **Peak hour, models, tools, prompts and projects** come from transcripts, so they cover the days your transcripts cover.
 - **The cache fallback.** Claude Code deletes old transcripts, but `stats-cache.json` may still hold daily totals for older days. For days with no transcript, ccwrapped uses those daily totals for messages, sessions, active days, streaks and tokens. It has no tools, hours or projects for those days.
 - **Coverage labels.** Where a number covers less than the whole year, its slide says so, like "from Oct 15", and the summary card shows "N of 52 weeks tracked". The intro's "since" date is the earliest day with any data.
@@ -113,7 +114,7 @@ npm ci && npm test              # the CLI and the shared code
 cd site && npm ci && npx vite   # the player site
 ```
 
-The CLI is in `src/`, the site in `site/`, and the code both use (the link format, the slide timeline, the personality rules) in `src/shared/`.
+The CLI is in `src/`, the site in `site/`, and the code both use (the link format, the slide timeline, the personality rules) in `src/shared/`. The site deploys from the repo root as static files: the root `vercel.json` installs and builds in `site/` and publishes `site/dist`, since the build imports `src/shared`.
 
 ## License
 

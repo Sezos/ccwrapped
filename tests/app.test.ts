@@ -68,7 +68,7 @@ test('--json prints stats and no URL', async () => {
 test('--help and --version', async () => {
   const d = fake();
   expect(await run(['--help'], d)).toBe(0);
-  expect(d.stdout.buf).toContain('Unofficial. Not affiliated with Anthropic.');
+  expect(d.stdout.buf).toContain('Unofficial. Not affiliated with Anthropic or Spotify.');
   const v = fake();
   expect(await run(['--version'], v)).toBe(0);
   expect(v.stdout.buf).toMatch(/^\d+\.\d+\.\d+\n$/);

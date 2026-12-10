@@ -52,7 +52,7 @@ options
   -v, --version     show the version
 
 Everything is read from your own machine; the link carries your numbers in its
-fragment, which browsers never send anywhere. Unofficial. Not affiliated with Anthropic.
+fragment, which browsers never send anywhere. Unofficial. Not affiliated with Anthropic or Spotify.
 `;
 
 const REPORT =
