@@ -29,10 +29,130 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   return e;
 }
 
+function link(href: string, text: string): HTMLAnchorElement {
+  const a = el('a', text);
+  a.href = href;
+  return a;
+}
+
+/** A full-width band in one of the story's slide colours, with a content column inside. */
+function band(color: 'yellow' | 'pink' | 'cyan' | 'lilac' | 'ink', label?: string): [HTMLElement, HTMLElement] {
+  const section = el('section', undefined, `band band-${color}`);
+  if (label) section.setAttribute('aria-label', label);
+  const inner = el('div', undefined, 'band-inner');
+  section.append(inner);
+  return [section, inner];
+}
+
+/** The copy-the-command row, plus "Send to my computer" where the share sheet exists (phones). */
+function commandRow(): HTMLElement {
+  const wrap = el('div', undefined, 'run');
+  const row = el('div', undefined, 'command');
+  const code = el('code', COMMAND);
+  const copy = el('button', 'Copy');
+  copy.type = 'button';
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(COMMAND);
+      copy.textContent = 'Copied';
+    } catch {
+      copy.textContent = 'Press Ctrl+C';
+    }
+    setTimeout(() => {
+      copy.textContent = 'Copy';
+    }, 1500);
+  });
+  row.append(code, copy);
+  wrap.append(row);
+
+  const hint = el('p', undefined, 'hint');
+  hint.append('Run it on the computer where you use Claude Code. Needs Node 22 or newer.');
+  wrap.append(hint);
+
+  if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+    const send = el('button', 'Send to my computer', 'send');
+    send.type = 'button';
+    send.addEventListener('click', () => {
+      navigator.share({ text: COMMAND }).catch(() => {});
+    });
+    wrap.append(send);
+  }
+  return wrap;
+}
+
+/** A phone playing a sample story (invented numbers). Still image for reduced motion; a pause button otherwise. */
+function samplePhone(): HTMLElement {
+  const figure = el('figure', undefined, 'phone');
+  const screen = el('div', undefined, 'screen');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const video = el('video');
+  video.src = '/media/sample-story.mp4';
+  video.poster = '/media/sample-story.jpg';
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.preload = reduce ? 'none' : 'auto';
+  video.setAttribute('aria-label', 'A sample story with made-up numbers');
+  screen.append(video);
+  figure.append(screen);
+
+  const toggle = el('button', reduce ? 'Play sample' : 'Pause sample', 'phone-toggle');
+  toggle.type = 'button';
+  const sync = () => {
+    toggle.textContent = video.paused ? 'Play sample' : 'Pause sample';
+  };
+  // Browsers pause background media; resume on return unless the visitor paused it.
+  let userPaused = reduce;
+  toggle.addEventListener('click', () => {
+    userPaused = !video.paused;
+    if (video.paused) void video.play().catch(() => {});
+    else video.pause();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !userPaused && video.isConnected) void video.play().catch(sync);
+  });
+  video.addEventListener('play', sync);
+  video.addEventListener('pause', sync);
+  if (!reduce) {
+    video.autoplay = true;
+    void video.play().catch(sync);
+  }
+  figure.append(toggle);
+  figure.append(el('figcaption', 'Sample story, made-up numbers'));
+  return figure;
+}
+
+const STEPS: [string, string][] = [
+  ['Run it', 'In your terminal. It reads the logs Claude Code already keeps and prints a link and a QR code.'],
+  ['Scan it', "Point your phone's camera at the QR code. The story plays full screen. Tap to skip ahead."],
+  ['Save it', 'Save video gives you a 1080×1920 MP4, ready for Stories and Reels.'],
+];
+
+const COVERS = [
+  'Messages traded',
+  'Longest streak',
+  'Busiest hour',
+  'Go-to model',
+  'Top tools',
+  'Top projects',
+  'Tokens',
+  'Your Claude Code personality',
+];
+
+const PRIVACY = [
+  'Everything is computed on your computer, from the logs Claude Code already keeps there.',
+  'The link carries only totals: counts, dates, top model, tool and project names. No prompts, no code.',
+  'The part after # never reaches the server. This page decodes it in your browser.',
+];
+
 export function showLanding(root: HTMLElement, reason: LandingReason): void {
   root.replaceChildren();
   const main = el('main', undefined, 'landing');
 
+  // Hero: what it is, the command, and the story itself.
+  const [hero, heroInner] = band('yellow');
+  hero.classList.add('hero');
+  const copy = el('div', undefined, 'hero-copy');
   if (reason !== 'none') {
     const note = el('p', undefined, 'notice');
     // Backtick-quoted spans become <code> nodes (DOM only, no innerHTML).
@@ -40,43 +160,76 @@ export function showLanding(root: HTMLElement, reason: LandingReason): void {
       note.append(i % 2 === 1 ? el('code', part) : document.createTextNode(part));
     });
     note.setAttribute('role', 'alert');
-    main.append(note);
+    copy.append(note);
   }
+  copy.append(el('p', 'ccwrapped', 'mark'));
+  copy.append(el('h1', 'Your year with Claude Code, wrapped'));
+  copy.append(
+    el(
+      'p',
+      'One command reads your Claude Code history and turns it into a short story for your phone. Save it as a video and post it.',
+      'lede',
+    ),
+  );
+  copy.append(commandRow());
+  heroInner.append(copy, samplePhone());
+  main.append(hero);
 
-  main.append(el('h1', 'Your year with Claude Code'));
-  main.append(el('p', 'A Wrapped-style story from your own Claude Code history. One command, one link.', 'lede'));
-
-  const row = el('div', undefined, 'command');
-  const code = el('code', COMMAND);
-  const btn = el('button', 'Copy');
-  btn.type = 'button';
-  btn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(COMMAND);
-      btn.textContent = 'Copied';
-    } catch {
-      btn.textContent = 'Press Ctrl+C';
-    }
-    setTimeout(() => {
-      btn.textContent = 'Copy';
-    }, 1500);
+  // How it works: a real sequence, drawn like the story's top-tools list.
+  const [how, howInner] = band('pink');
+  howInner.classList.add('split');
+  howInner.append(el('h2', 'Three steps, about a minute'));
+  const steps = el('ol', undefined, 'steps');
+  STEPS.forEach(([title, body], i) => {
+    const li = el('li');
+    li.append(el('span', String(i + 1), 'step-n'));
+    const text = el('div');
+    text.append(el('h3', title), el('p', body));
+    li.append(text);
+    steps.append(li);
   });
-  row.append(code, btn);
-  main.append(row);
+  howInner.append(steps);
+  main.append(how);
 
-  const about = el('section', undefined, 'about');
-  about.append(el('h2', "What's counted, and privacy"));
-  const list = el('ul');
-  for (const t of [
-    'Everything is computed on your computer, from the logs Claude Code already keeps there.',
-    'The link carries only totals: counts, dates, top model, tool and project names. No prompts, no code.',
-    'The part after # never reaches the server. This page decodes it in your browser.',
-  ]) {
-    list.append(el('li', t));
-  }
-  about.append(list);
-  main.append(about);
+  // What the story covers.
+  const [covers, coversInner] = band('cyan');
+  coversInner.classList.add('split');
+  coversInner.append(el('h2', 'What your story covers'));
+  const coversBody = el('div');
+  const list = el('ul', undefined, 'covers');
+  COVERS.forEach((t, i) => {
+    list.append(el('li', t, i === COVERS.length - 1 ? 'persona' : undefined));
+  });
+  coversBody.append(list);
+  const hide = el('p', undefined, 'aside');
+  hide.append(
+    'Rather keep project names out? Run it with ',
+    el('code', '--hide-projects'),
+    ', or switch on Hide project names in the story.',
+  );
+  coversBody.append(hide);
+  coversInner.append(coversBody);
+  main.append(covers);
 
-  main.append(el('footer', 'Unofficial. Not affiliated with Anthropic or Spotify.'));
+  // Privacy.
+  const [privacy, privacyInner] = band('lilac');
+  privacyInner.classList.add('split');
+  privacyInner.append(el('h2', 'Your history stays on your computer'));
+  const points = el('ul', undefined, 'points');
+  for (const t of PRIVACY) points.append(el('li', t));
+  privacyInner.append(points);
+  main.append(privacy);
+
+  // Footer.
+  const [foot, footInner] = band('ink');
+  foot.classList.add('foot');
+  const links = el('p', undefined, 'foot-links');
+  links.append(
+    link('https://github.com/Sezos/ccwrapped', 'Source on GitHub'),
+    link('https://www.npmjs.com/package/@badralz/ccwrapped', 'npm package'),
+  );
+  footInner.append(links, el('p', 'Unofficial. Not affiliated with Anthropic or Spotify.', 'disclaimer'));
+  main.append(foot);
+
   root.append(main);
 }
