@@ -25,7 +25,7 @@ ccwrapped needs Node 22 or newer.
 Run it on the computer where the user uses Claude Code, since that's where the history lives:
 
 ```bash
-npx ccwrapped
+npx @badralz/ccwrapped
 ```
 
 - It takes a few seconds, longer with a very large history.
@@ -35,9 +35,9 @@ npx ccwrapped
 
 ## 3. Get it onto their phone
 
-Tell the user to **scan the QR code with their phone's camera**, or open the printed link on their phone. If you ran the command yourself and no QR code printed, show them the link, or suggest they run `npx ccwrapped` in their own terminal to get the QR code. The story plays full screen and they tap to skip. At the end, **Save video** hands an MP4 to the share sheet, so they can pick Save Video or Instagram. On a desktop browser the same button downloads the file.
+Tell the user to **scan the QR code with their phone's camera**, or open the printed link on their phone. If you ran the command yourself and no QR code printed, show them the link, or suggest they run `npx @badralz/ccwrapped` in their own terminal to get the QR code. The story plays full screen and they tap to skip. At the end, **Save video** hands an MP4 to the share sheet, so they can pick Save Video or Instagram. On a desktop browser the same button downloads the file.
 
-If the QR code won't scan (a small terminal window can break it), copy the plain link into a message to themselves, or run `npx ccwrapped --open` to open it in a browser on this computer.
+If the QR code won't scan (a small terminal window can break it), copy the plain link into a message to themselves, or run `npx @badralz/ccwrapped --open` to open it in a browser on this computer.
 
 ## 4. Options
 

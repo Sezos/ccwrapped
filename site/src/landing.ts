@@ -1,13 +1,13 @@
 import { PayloadError } from '@shared/payload.js';
 
-export const COMMAND = 'npx ccwrapped';
+export const COMMAND = 'npx @badralz/ccwrapped';
 
 /** Why the landing page shows instead of the story: no link, or a link that won't play. */
 export type LandingReason = 'none' | 'broken' | 'newer' | 'old-browser' | 'failed';
 
 /** The notice above the landing copy. Backtick-quoted spans render as code. */
 export const NOTICES: Record<Exclude<LandingReason, 'none'>, string> = {
-  broken: 'This link looks cut off. Run `npx ccwrapped` to get a fresh one.',
+  broken: 'This link looks cut off. Run `npx @badralz/ccwrapped` to get a fresh one.',
   newer:
     'This link was made by a newer version of ccwrapped than this page knows. Reload the page, or try again later.',
   'old-browser':

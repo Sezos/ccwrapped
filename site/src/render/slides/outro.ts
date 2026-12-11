@@ -86,7 +86,7 @@ export const outro: SlideLayout = (c, t) => {
   const by = py + ph + 34;
   const bh = 110;
   const stroke = 6;
-  const cmd = 'npx ccwrapped';
+  const cmd = 'npx @badralz/ccwrapped';
   const cs = fitSize(m, cmd, HEAVY, WIDTH - pad * 2, 60);
   ops.push(
     ...reveal(

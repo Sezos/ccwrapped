@@ -422,7 +422,7 @@ describe('personality', () => {
 describe('outro', () => {
   it('carries the command, the site and the disclaimer', () => {
     const ss = strings(LAYOUTS.outro(ctx(full()), 1));
-    expect(ss).toContain('npx ccwrapped');
+    expect(ss).toContain('npx @badralz/ccwrapped');
     expect(ss).toContain('ccwrapped.badral.dev');
     expect(ss).toContain('Unofficial. Not affiliated with Anthropic or Spotify.');
   });

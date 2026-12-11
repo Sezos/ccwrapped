@@ -3,7 +3,7 @@ name: release
 # Publishes the version in package.json to npm with trusted publishing (OIDC), so no npm token is stored
 # anywhere. npm adds the provenance statement on its own.
 #
-# One-time setup on npmjs.com: ccwrapped → Settings → Trusted publishing → GitHub Actions, with user Sezos,
+# One-time setup on npmjs.com: @badralz/ccwrapped → Settings → Trusted publishing → GitHub Actions, with user Sezos,
 # repository ccwrapped, workflow release.yml, and "npm publish" allowed. A new trusted publisher expires
 # unless a publish succeeds within 2 days, so add it right before a release.
 #

@@ -40,7 +40,7 @@ export interface AppDeps {
 export const HELP = `ccwrapped: your year with Claude Code, as a story you can post
 
 usage
-  npx ccwrapped             summary, a link and a QR code to open on your phone
+  npx @badralz/ccwrapped    summary, a link and a QR code to open on your phone
 
 options
   --year <yyyy>     a year other than this one

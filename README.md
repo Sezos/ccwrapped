@@ -4,8 +4,8 @@
 
 Your year with Claude Code, as a story you can post. Messages, streaks, your busiest hour, and what you built.
 
-[![npm](https://img.shields.io/npm/v/ccwrapped?color=cb3837)](https://www.npmjs.com/package/ccwrapped)
-[![npm downloads](https://img.shields.io/npm/dm/ccwrapped?color=cb3837)](https://www.npmjs.com/package/ccwrapped)
+[![npm](https://img.shields.io/npm/v/@badralz/ccwrapped?color=cb3837)](https://www.npmjs.com/package/@badralz/ccwrapped)
+[![npm downloads](https://img.shields.io/npm/dm/@badralz/ccwrapped?color=cb3837)](https://www.npmjs.com/package/@badralz/ccwrapped)
 [![ci](https://github.com/Sezos/ccwrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/Sezos/ccwrapped/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-4c1)](LICENSE)
 
@@ -20,7 +20,7 @@ _Made with invented numbers. [Watch the full video](https://github.com/Sezos/ccw
 ## Try it in 5 seconds
 
 ```bash
-npx ccwrapped
+npx @badralz/ccwrapped
 ```
 
 It reads your Claude Code history on this machine and prints a summary, a link and a QR code. Scan the QR with your phone, watch your story, tap **Save video**, and post it. Needs Node 22 or newer.
@@ -49,7 +49,7 @@ Set up ccwrapped for me: https://github.com/Sezos/ccwrapped/blob/main/AGENTS.md
 
 ## Post it
 
-1. Run `npx ccwrapped` on the computer where you use Claude Code.
+1. Run `npx @badralz/ccwrapped` on the computer where you use Claude Code.
 2. Scan the QR code with your phone, or open the link there. Tap through the slides.
 3. On the last slide tap **Save video**. It makes a 1080×1920 MP4 in your browser (about 30 seconds long), then a second tap opens the share sheet: pick **Save Video** or **Instagram**.
 4. On a desktop browser the same button downloads the file instead.
@@ -60,7 +60,7 @@ The link also works if you send it to a friend. It's just your numbers, so they 
 
 | Usage             | What it does                                           |
 | ----------------- | ------------------------------------------------------ |
-| `npx ccwrapped`   | summary, a link and a QR code to open on your phone    |
+| `npx @badralz/ccwrapped`   | summary, a link and a QR code to open on your phone    |
 | `--year <yyyy>`   | a year other than this one                             |
 | `--hide-projects` | leave project names out of the link                    |
 | `--open`          | open the link in your browser                          |
