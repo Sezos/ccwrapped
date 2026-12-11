@@ -58,16 +58,16 @@ The link also works if you send it to a friend. It's just your numbers, so they 
 
 ## Options
 
-| Usage             | What it does                                           |
-| ----------------- | ------------------------------------------------------ |
-| `npx @badralz/ccwrapped`   | summary, a link and a QR code to open on your phone    |
-| `--year <yyyy>`   | a year other than this one                             |
-| `--hide-projects` | leave project names out of the link                    |
-| `--open`          | open the link in your browser                          |
-| `--json`          | print your stats as JSON and exit (no link)            |
-| `--no-qr`         | don't print the QR code (it only prints in a terminal) |
-| `-h`, `--help`    | show the help                                          |
-| `-v`, `--version` | show the version                                       |
+| Usage                    | What it does                                           |
+| ------------------------ | ------------------------------------------------------ |
+| `npx @badralz/ccwrapped` | summary, a link and a QR code to open on your phone    |
+| `--year <yyyy>`          | a year other than this one                             |
+| `--hide-projects`        | leave project names out of the link                    |
+| `--open`                 | open the link in your browser                          |
+| `--json`                 | print your stats as JSON and exit (no link)            |
+| `--no-qr`                | don't print the QR code (it only prints in a terminal) |
+| `-h`, `--help`           | show the help                                          |
+| `-v`, `--version`        | show the version                                       |
 
 The history folder is `$CLAUDE_CONFIG_DIR` if it's set, otherwise `~/.claude` (`%USERPROFILE%\.claude` on Windows).
 
