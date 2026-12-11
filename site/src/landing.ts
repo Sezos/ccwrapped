@@ -122,6 +122,55 @@ function samplePhone(): HTMLElement {
   return figure;
 }
 
+const REELS = [
+  { lang: 'en', label: 'English' },
+  { lang: 'mn', label: 'Монгол' },
+] as const;
+
+/** The promo reel, with a switch between the English and Mongolian cuts. Loads only on play. */
+function reelSection(): HTMLElement {
+  const [section, inner] = band('ink', 'The reel');
+  section.classList.add('reel');
+  inner.classList.add('split');
+
+  const text = el('div', undefined, 'reel-text');
+  text.append(el('h2', 'Watch the reel'));
+  text.append(el('p', '25 seconds: run the command, scan the code, watch the year play back.', 'reel-lede'));
+
+  const video = el('video');
+  const pick = (lang: (typeof REELS)[number]['lang']) => {
+    video.pause();
+    video.src = `/media/reel-${lang}.mp4`;
+    video.poster = `/media/reel-${lang}.jpg`;
+    for (const b of switcher.querySelectorAll('button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    }
+  };
+  const switcher = el('div', undefined, 'reel-langs');
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', 'Reel language');
+  for (const { lang, label } of REELS) {
+    const b = el('button', label);
+    b.type = 'button';
+    b.dataset.lang = lang;
+    b.addEventListener('click', () => pick(lang));
+    switcher.append(b);
+  }
+  text.append(switcher);
+  text.append(el('p', 'The people in it are AI-generated. The terminal and the story are real.', 'reel-note'));
+
+  const frame = el('div', undefined, 'reel-frame');
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = 'none';
+  video.setAttribute('aria-label', 'ccwrapped promo reel');
+  frame.append(video);
+  pick('en');
+
+  inner.append(text, frame);
+  return section;
+}
+
 const STEPS: [string, string][] = [
   ['Run it', 'In your terminal. It reads the logs Claude Code already keeps and prints a link and a QR code.'],
   ['Scan it', "Point your phone's camera at the QR code. The story plays full screen. Tap to skip ahead."],
@@ -174,6 +223,8 @@ export function showLanding(root: HTMLElement, reason: LandingReason): void {
   copy.append(commandRow());
   heroInner.append(copy, samplePhone());
   main.append(hero);
+
+  main.append(reelSection());
 
   // How it works: a real sequence, drawn like the story's top-tools list.
   const [how, howInner] = band('pink');
