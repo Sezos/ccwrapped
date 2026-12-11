@@ -43,7 +43,12 @@ async function scanFile(file: string, acc: Accumulator): Promise<void> {
   for await (const line of readLines(file)) feed(line, acc);
 }
 
-export async function scanTranscripts(projectsDir: string, o: AccumulatorOptions): Promise<TranscriptStats> {
+/** `onProgress(done, total)` is called after each transcript file is read. */
+export async function scanTranscripts(
+  projectsDir: string,
+  o: AccumulatorOptions,
+  onProgress?: (done: number, total: number) => void,
+): Promise<TranscriptStats> {
   if (o.timeZone !== undefined) {
     try {
       new Intl.DateTimeFormat('en-CA', { timeZone: o.timeZone });
@@ -55,10 +60,13 @@ export async function scanTranscripts(projectsDir: string, o: AccumulatorOptions
   // One day before local Jan 1 covers offsets between the machine's zone and o.timeZone.
   const files = await listTranscriptFiles(projectsDir, new Date(o.year, 0, 0));
   let next = 0;
+  let done = 0;
   const worker = async (): Promise<void> => {
     while (next < files.length) {
       const file = files[next++];
-      if (file !== undefined) await scanFile(file, acc);
+      if (file === undefined) continue;
+      await scanFile(file, acc);
+      onProgress?.(++done, files.length);
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, files.length) }, worker));

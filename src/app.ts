@@ -117,11 +117,18 @@ export async function run(argv: string[], d: AppDeps): Promise<number> {
   const spinner = startSpinner(d.stderr, 'reading your history...', Boolean(d.stderr.isTTY) && !d.env.NO_COLOR);
   let stats: WrappedStats | null;
   try {
-    const t = await scanTranscripts(join(dir, 'projects'), {
-      year,
-      timeZone: d.timeZone,
-      projectName: (cwd) => projectName(cwd, d.home),
-    });
+    const t = await scanTranscripts(
+      join(dir, 'projects'),
+      {
+        year,
+        timeZone: d.timeZone,
+        projectName: (cwd) => projectName(cwd, d.home),
+      },
+      (done, total) =>
+        spinner.update(
+          `reading your history... ${done.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} files`,
+        ),
+    );
     const cache = await readStatsCache(join(dir, 'stats-cache.json'));
     stats = buildStats(t, cache, { year, hideProjects: opts.hideProjects });
   } catch (e) {

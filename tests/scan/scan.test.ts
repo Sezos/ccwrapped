@@ -79,3 +79,14 @@ test('a throwing projectName propagates instead of being swallowed', async () =>
   };
   await expect(scanTranscripts(projects, { ...opts, projectName: boom })).rejects.toThrow('boom');
 });
+
+test('reports progress once per file, ending at done === total', async () => {
+  const calls: [number, number][] = [];
+  const s = await scanTranscripts(projects, opts, (done, total) => calls.push([done, total]));
+  expect(s.sessions).toBeGreaterThan(0);
+  const total = calls[0]?.[1] ?? 0;
+  expect(total).toBeGreaterThan(0);
+  expect(calls).toHaveLength(total);
+  expect(calls.every(([, t]) => t === total)).toBe(true);
+  expect(calls.map(([d]) => d)).toEqual(Array.from({ length: total }, (_, i) => i + 1));
+});
